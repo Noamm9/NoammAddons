@@ -44,7 +44,7 @@ class SliderWidget<T: Number>(config: SliderSetting<T>): Widget<T>(config) {
         Style.drawHoverBar(ctx, x, y, 20f, hoverAnim.value)
         Style.drawNudgedText(ctx, name, x + 8f, y + 2f, hoverAnim.value)
 
-        val valStr = if (isTyping) inputBuffer else cfg.stringfy(value) + cfg.suffix
+        val valStr = if (isTyping) inputBuffer else cfg.stringfy(cfg.fromPercent(sliderAnim.value)) + cfg.suffix
         if (isTyping) inputHandler?.apply {
             width = (valStr.width() + 8f).coerceAtMost(this@SliderWidget.width - 16f)
             x = this@SliderWidget.x + this@SliderWidget.width - width - 4f
