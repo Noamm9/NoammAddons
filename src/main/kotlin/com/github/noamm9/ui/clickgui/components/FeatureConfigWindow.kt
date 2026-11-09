@@ -1,6 +1,5 @@
 package com.github.noamm9.ui.clickgui.components
 
-import com.github.noamm9.config.types.HighlightSetting
 import com.github.noamm9.features.Feature
 import com.github.noamm9.ui.clickgui.TooltipManager
 import com.github.noamm9.ui.clickgui.components.settings.*
@@ -35,10 +34,7 @@ open class FeatureConfigWindow(feature: Feature): FeatureWindow(feature) {
     private var visibleWidgets = emptyList<Widget<*>>()
     private val scroll = ScrollState(minThumbHeight = 18f)
 
-    private val widgets = feature.configSettings.flatMap { setting ->
-        val settings = if (setting is HighlightSetting) listOf(setting) + setting.configSettings else listOf(setting)
-        settings.mapNotNull(WidgetFactory::fromSetting)
-    }
+    private val widgets = feature.configSettings.filter { it.parent == null }.mapNotNull(WidgetFactory::fromSetting)
 
     val settings = buildList {
         var lastSection: String? = null
@@ -84,7 +80,7 @@ open class FeatureConfigWindow(feature: Feature): FeatureWindow(feature) {
     private var highlightedWidget: Widget<*>? = null
     private var highlightStart = 0L
 
-    protected open fun drawPreview(context: GuiGraphicsExtractor, x: Float, y: Float, width: Float, height: Float) {}
+    protected open fun drawPreview(context: GuiGraphicsExtractor, x: Float, y: Float, width: Float, height: Float) = Unit
 
     override fun drawContentBackground(context: GuiGraphicsExtractor) {
         if (useSidebar) context.drawRect(x, y + titleBarHeight, categoryWidth, height - titleBarHeight, Color(10, 10, 10, 160))
@@ -146,7 +142,7 @@ open class FeatureConfigWindow(feature: Feature): FeatureWindow(feature) {
                 isInsideContent(mouseX.toFloat(), mouseY.toFloat())
 
             if (isHovered) {
-                TooltipManager.hover(setting.config.description, mouseX, mouseY)
+                TooltipManager.hover(setting.description(mouseX, mouseY), mouseX, mouseY)
             }
 
             currentY += setting.height + settingSpacing
