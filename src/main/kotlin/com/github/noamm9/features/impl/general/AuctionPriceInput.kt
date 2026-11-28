@@ -169,7 +169,7 @@ object AuctionPriceInput: Feature("Replaces the sign input with a proper textbox
         }
 
         private fun finish() {
-            val finalLine0 = parsedValue?.toString() ?: input
+            val finalLine0 = parsedValue?.toString() ?: return
             signUpdatePacket(sign.blockPos, listOf(finalLine0, originalText[1], originalText[2], originalText[3])).send()
             onClose()
         }
