@@ -70,12 +70,12 @@ class HudEditorScreen: Screen(Component.literal("HudEditor")) {
         val btnHeight = 20
         val center = width / 2
 
-        addRenderableWidget(UIButton(center - 160, height - 40, 80, btnHeight, "§aSnap: OFF") { button ->
+        addRenderableWidget(UIButton(center - 160, height - 40, 80, btnHeight, if (snapEnabled) "§aSnap: ON" else "§7Snap: OFF") { button ->
             snapEnabled = ! snapEnabled
             button.message = Component.literal(if (snapEnabled) "§aSnap: ON" else "§7Snap: OFF")
         })
 
-        gridToggleButton = addRenderableWidget(UIButton(center - 75, height - 40, 80, btnHeight, "§7Grid: OFF") {
+        gridToggleButton = addRenderableWidget(UIButton(center - 75, height - 40, 80, btnHeight, if (gridEnabled) "§aGrid: ON §7(${gridSize}px)" else "§7Grid: OFF") {
             gridEnabled = ! gridEnabled
             updateGridButton()
         })
