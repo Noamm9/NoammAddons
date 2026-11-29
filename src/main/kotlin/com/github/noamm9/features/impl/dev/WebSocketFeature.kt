@@ -32,12 +32,7 @@ object WebSocketFeature: Feature(name = "WebSocket", toggled = true), ICommandPr
     override fun toggle() = Unit
 
     override fun init() {
-        register<WebSocketEvent.Connect> {
-            NoammAddons.logger.debug("WebSocket: Connected Successfully")
-            ChatUtils.debug("ws", "[WS] Connected Successfully")
-        }
-
-        register<WebSocketEvent.Payload> {
+        register<WebSocketMessageEvent> {
             ChatUtils.debug("ws", "[WS] Received payload: ${event.message}")
             val json = JsonParser.parseString(event.message).takeIf(JsonElement::isJsonObject)?.asJsonObject ?: return@register
             val type = json.get("type").asString.takeUnless(String::isBlank) ?: return@register

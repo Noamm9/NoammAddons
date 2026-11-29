@@ -38,7 +38,7 @@ object WebUtils: ISelfInit {
             gzip(1.0F)
             deflate(0.9F)
         }
-        
+
         install(WebSockets)
     }
 

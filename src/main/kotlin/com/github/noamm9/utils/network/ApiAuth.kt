@@ -4,23 +4,24 @@ import com.github.noamm9.NoammAddons.MOD_ID
 import com.github.noamm9.NoammAddons.MOD_VERSION
 import com.github.noamm9.NoammAddons.logger
 import com.github.noamm9.NoammAddons.mc
+import com.github.noamm9.NoammAddons.scope
 import com.github.noamm9.event.EventBus.register
 import com.github.noamm9.event.impl.GameStartEvent
+import com.github.noamm9.event.impl.WorldChangeEvent
 import com.github.noamm9.init.types.ISelfInit
 import com.github.noamm9.interfaces.IAccountProfileKeyPairManager
 import com.github.noamm9.mixin.IMinecraft
 import com.github.noamm9.utils.GsonUtils.decode
 import com.github.noamm9.utils.GsonUtils.encode
-import com.github.noamm9.utils.ThreadUtils.async
-import com.github.noamm9.utils.ThreadUtils.setTimeout
 import com.github.noamm9.utils.network.WebUtils.client
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.future.await
-import kotlinx.coroutines.withContext
 import net.minecraft.world.entity.player.ProfileKeyPair
 import java.nio.ByteBuffer
 import java.security.PrivateKey
@@ -29,34 +30,47 @@ import java.util.*
 import kotlin.io.encoding.Base64
 import kotlin.jvm.optionals.getOrNull
 
-object ApiAuth: ISelfInit {
+internal object ApiAuth: ISelfInit {
     private const val AUTH_URL = "${NoammAPI.URL}/hypixel/auth"
-    @Volatile private var tokenInfo: TokenResponse? = null
-    @Volatile var keyPairUnavailable = false
-        private set
-    @Volatile var outdated = false
-        private set
+    private val tokenInfo = MutableStateFlow<TokenResponse?>(null)
+    private var authJob: Job? = null
+    private var profileId: UUID? = null
 
-    internal val token get() = tokenInfo?.token
+    @Volatile var keyPairUnavailable = false
+    @Volatile var outdated = false
+
+    val token get() = tokenInfo.value?.token
+    val tokenFlow = tokenInfo.map { it?.token }
 
     override fun init() {
-        register<GameStartEvent> {
-            async(::updateToken)
+        register<GameStartEvent> { startAuth() }
+
+        register<WorldChangeEvent> {
+            if (mc.user.profileId == profileId) return@register
+            logger.info("[ApiAuth] Account changed to ${mc.user.name}, re-authenticating")
+            startAuth()
         }
     }
 
-    private suspend fun updateToken(): Unit = try {
+    private fun startAuth() {
+        profileId = mc.user.profileId
+        tokenInfo.value = null
+        authJob?.cancel()
+        authJob = scope.launch { while (true) delay(updateToken() ?: break) }
+    }
+
+    private suspend fun updateToken(): Long? = try {
         val resolved = getProfileKeyPair() ?: return run {
             logger.error("[ApiAuth] No key pair available.")
             keyPairUnavailable = true
-            setTimeout(5 * 60 * 1000L, ::updateToken)
+            5 * 60 * 1000L
         }
 
         keyPairUnavailable = false
 
         val signedData = signRandomData(resolved.privateKey) ?: return run {
             logger.error("[ApiAuth] Failed to sign random data, retrying in 5 minutes")
-            setTimeout(5 * 60 * 1000L, ::updateToken)
+            5 * 60 * 1000L
         }
 
         val request = TokenRequest(
@@ -77,22 +91,24 @@ object ApiAuth: ISelfInit {
         if (response.status == HttpStatusCode.UpgradeRequired) return run {
             logger.error("[ApiAuth] Mod version $MOD_VERSION is no longer supported by the API, not retrying")
             outdated = true
+            null
         }
 
         if (! response.status.isSuccess()) return run {
             val error = response.bodyAsText()
             logger.error("[ApiAuth] Auth failed (${response.status}): $error, retrying in 15 minutes")
-            setTimeout(15 * 60 * 1000L, ::updateToken)
+            15 * 60 * 1000L
         }
 
-        val tokenResponse = decode<TokenResponse>(response.bodyAsText()).also { tokenInfo = it }
+        val tokenResponse = decode<TokenResponse>(response.bodyAsText()).also { tokenInfo.value = it }
         val refreshAtMillis = (tokenResponse.expiresAt - tokenResponse.issuedAt) - 5 * 60 * 1000
 
         logger.info("[ApiAuth] Successfully authenticated, refreshing in ${refreshAtMillis / 1000}s")
-        setTimeout(refreshAtMillis, ::updateToken)
+        refreshAtMillis
     } catch (e: Exception) {
+        if (e is CancellationException) throw e
         logger.error("[ApiAuth] Unexpected error during auth, retrying in 15 minutes", e)
-        setTimeout(15 * 60 * 1000L, ::updateToken)
+        15 * 60 * 1000L
     }
 
     private suspend fun getProfileKeyPair(): ProfileKeyPair? = withContext(Dispatchers.IO) {
