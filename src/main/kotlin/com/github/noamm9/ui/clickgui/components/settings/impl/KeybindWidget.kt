@@ -50,6 +50,10 @@ class KeybindWidget(config: KeybindSetting): Widget<Int>(config) {
         return false
     }
 
+    override fun clearFocus() {
+        listening = false
+    }
+
     override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         if (listening) {
             if (keyCode == InputConstants.KEY_ESCAPE) {
