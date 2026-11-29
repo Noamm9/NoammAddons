@@ -24,6 +24,10 @@ object ClickGui: Feature("A feature used to change the ClickGui configuration.",
 
     val resetButton by ButtonSetting("Reset Settings") {
         accentColor.reset()
+        panelSorting.reset()
+        openKeybind.scanCode = 0
+        openKeybind.isMouse = false
+        openKeybind.reset()
     }.withDescription("Reverts settings back to their original values.")
 
     override fun init() {
