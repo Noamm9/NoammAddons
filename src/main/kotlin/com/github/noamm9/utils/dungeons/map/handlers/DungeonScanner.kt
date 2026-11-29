@@ -8,6 +8,7 @@ import com.github.noamm9.utils.MathUtils.toVec
 import com.github.noamm9.utils.WorldUtils
 import com.github.noamm9.utils.dungeons.DungeonListener
 import com.github.noamm9.utils.dungeons.map.core.*
+import com.github.noamm9.utils.dungeons.map.core.Tile.Companion.inherit
 import com.github.noamm9.utils.dungeons.map.utils.ScanUtils
 import com.github.noamm9.utils.equalsOneOf
 import com.github.noamm9.utils.location.LocationUtils
@@ -21,6 +22,7 @@ object DungeonScanner: ISelfInit {
     val dungeonList = Array<Tile>(121) { Unknown(0, 0) }
     val doorTiles = mutableListOf<DoorTile>()
     val uniqueRooms = mutableMapOf<String, UniqueRoom>()
+    val websocketTiles = mutableSetOf<Int>()
     var mimicRoom: UniqueRoom? = null
 
     var witherDoors = 0
@@ -48,6 +50,7 @@ object DungeonScanner: ISelfInit {
             dungeonList.fill(Unknown(0, 0))
             doorTiles.clear()
             uniqueRooms.clear()
+            websocketTiles.clear()
             mimicRoom = null
             hasScanned = false
             witherDoors = 0
@@ -75,28 +78,29 @@ object DungeonScanner: ISelfInit {
         if (! hasScanned) for (x in 0 .. 10) for (z in 0 .. 10) {
             val wX = startX + x * (roomSize shr 1)
             val wZ = startZ + z * (roomSize shr 1)
+            val idx = x + z * 11
 
             if (! WorldUtils.isChunkLoaded(wX, wZ)) {
                 allChunksLoaded = false
                 continue
             }
 
-            val inGrid = dungeonList[x + z * 11]
-            if (inGrid !is Unknown && (inGrid as? RoomTile)?.data?.isUnknown() != true) continue
+            val fromWs = idx in websocketTiles
+            val inGrid = dungeonList[idx]
+
+            if (! fromWs && inGrid !is Unknown && (inGrid as? RoomTile)?.data?.isUnknown() != true) continue
             val roofHeight = ScanUtils.getHighestY(wX, wZ).takeUnless { it <= 0 } ?: continue
 
-            scanTile(wX, wZ, z, x, roofHeight)?.let { tile ->
-                setTile(z * 11 + x, tile)
-
-                if (DungeonListener.dungeonTeammatesNoSelf.isEmpty()) return@let
-
-                if (tile is RoomTile && ! tile.data.isUnknown()) {
-                    WebSocket.send(S2CPacketDungeonRoom(tile.data.name, wX, wZ, x, z, tile.isSeparator))
+            scanTile(wX, wZ, z, x, roofHeight, inGrid.takeIf { fromWs })?.let { tile ->
+                if (websocketTiles.remove(idx) && inGrid is RoomTile && inGrid.uniqueRoom != (tile as? RoomTile)?.uniqueRoom) {
+                    inGrid.removeFromUnique()
                 }
 
-                if (tile is DoorTile) {
-                    WebSocket.send(S2CPacketDungeonDoor(wX, wZ, x, z, tile.type))
-                }
+                setTile(idx, tile)
+
+                if (fromWs || DungeonListener.dungeonTeammatesNoSelf.isEmpty()) return@let
+                if (tile is RoomTile && ! tile.data.isUnknown()) WebSocket.send(S2CPacketDungeonRoom(tile.data.name, wX, wZ, x, z, tile.isSeparator))
+                if (tile is DoorTile) WebSocket.send(S2CPacketDungeonDoor(wX, wZ, x, z, tile.type))
             }
         }
 
@@ -110,6 +114,11 @@ object DungeonScanner: ISelfInit {
         dungeonList[index] = tile
         if (tile is DoorTile) doorTiles.add(tile)
         DungeonTree.clearCache()
+
+        witherDoors = doorTiles.count { door ->
+            door.type == DoorType.WITHER && door.roomTiles.none { it.data.type == RoomType.FAIRY }
+        } + uniqueRooms.values.count { it.data.type == RoomType.FAIRY }
+
         EventBus.post(DungeonEvent.TileScannedEvent(tile))
     }
 
@@ -130,7 +139,7 @@ object DungeonScanner: ISelfInit {
         }
     }
 
-    private fun scanTile(x: Int, z: Int, row: Int, column: Int, roofHeight: Int): Tile? {
+    private fun scanTile(x: Int, z: Int, row: Int, column: Int, roofHeight: Int, previous: Tile?): Tile? {
         val rowEven = row and 1 == 0
         val columnEven = column and 1 == 0
 
@@ -139,9 +148,9 @@ object DungeonScanner: ISelfInit {
             rowEven && columnEven -> {
                 val roomCore = ScanUtils.getCore(x, z)
                 RoomTile(x, z, ScanUtils.getRoomData(roomCore) ?: return null).apply {
+                    inherit(previous)
                     addToUnique(row, column)
                     uniqueRoom?.highestBlock = roofHeight
-                    if (data.type == RoomType.FAIRY) witherDoors += 1 - doorTiles.count { it.type == DoorType.WITHER && row * 11 + column in it.roomTileIndices }
                 }
             }
 
@@ -151,6 +160,7 @@ object DungeonScanner: ISelfInit {
                     if (it is RoomTile) {
                         RoomTile(x, z, it.data).apply {
                             isSeparator = true
+                            inherit(previous)
                             addToUnique(row, column)
                         }
                     }
@@ -162,18 +172,17 @@ object DungeonScanner: ISelfInit {
             roofHeight.equalsOneOf(73, 74, 81, 82) -> {
                 val doorBlock = WorldUtils.getBlockAt(x, 69, z)
                 val type = DoorType.entries.find { it.source == doorBlock } ?: DoorType.NORMAL
-                DoorTile(x, z, type).also { door ->
-                    if (type == DoorType.WITHER && door.roomTiles.none { it.data.type == RoomType.FAIRY }) witherDoors ++
-                }
+                DoorTile(x, z, type).inherit(previous)
             }
 
             // Connection between large rooms
             else -> dungeonList[if (rowEven) row * 11 + column - 1 else (row - 1) * 11 + column].let {
                 when {
                     it !is RoomTile -> null
-                    it.data.type == RoomType.ENTRANCE -> DoorTile(x, z, DoorType.ENTRANCE)
+                    it.data.type == RoomType.ENTRANCE -> DoorTile(x, z, DoorType.ENTRANCE).inherit(previous)
                     else -> RoomTile(x, z, it.data).apply {
                         isSeparator = true
+                        inherit(previous)
                         addToUnique(row, column)
                     }
                 }

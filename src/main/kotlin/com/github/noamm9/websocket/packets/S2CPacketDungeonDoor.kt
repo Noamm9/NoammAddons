@@ -9,6 +9,7 @@ class S2CPacketDungeonDoor(val x: Int, val z: Int, val col: Int, val row: Int, v
         if (DungeonScanner.hasScanned) return
         val idx = row * 11 + col
         if (DungeonScanner.dungeonList[idx] !is Unknown) return
+        DungeonScanner.websocketTiles.add(idx)
         DungeonScanner.setTile(idx, DoorTile(x, z, doorType))
     }
 }
