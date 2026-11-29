@@ -2,12 +2,12 @@ package com.github.noamm9.utils.render.world
 
 import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.compat.rotateCompat
+import com.github.noamm9.utils.ColorUtils.withAlpha
 import com.github.noamm9.utils.NumbersUtils.times
 import com.github.noamm9.utils.render.Render2D.visualOrder
 import com.github.noamm9.utils.render.RenderHelper.width
 import net.minecraft.client.gui.Font
 import net.minecraft.core.BlockPos
-import net.minecraft.core.Direction
 import net.minecraft.util.LightCoordsUtil
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
@@ -29,17 +29,23 @@ object Render3D {
     ) {
         if (! outline && ! fill) return
 
-        val state = mc.level?.getBlockState(pos) ?: return
-        val shape = if (state.block != Blocks.AIR) state.getShape(mc.level !!, pos) else Shapes.block()
+        val level = mc.level ?: return
+        val state = level.getBlockState(pos)
+        val shape = if (state.block == Blocks.AIR) Shapes.block() else state.getShape(level, pos)
+        val boxes = shape.toAabbs()
+        val outlineBox = outline && boxes.size == 1
+        if (fill || outlineBox) for (box in boxes) renderBoxBounds(
+            box.move(pos), outlineColor, fillColor, outlineBox, fill, phase, lineWidth
+        )
 
-        val minX = pos.x + shape.min(Direction.Axis.X)
-        val minY = pos.y + shape.min(Direction.Axis.Y)
-        val minZ = pos.z + shape.min(Direction.Axis.Z)
-        val maxX = pos.x + shape.max(Direction.Axis.X)
-        val maxY = pos.y + shape.max(Direction.Axis.Y)
-        val maxZ = pos.z + shape.max(Direction.Axis.Z)
-
-        renderBoxBounds(minX, minY, minZ, maxX, maxY, maxZ, outlineColor, fillColor, outline, fill, phase, lineWidth)
+        if (! outline || boxes.size < 2) return
+        val edgeColor = if (fill && fillColor === outlineColor) outlineColor.withAlpha(255) else outlineColor
+        matrixStack.pushPose()
+        matrixStack.scale(0.9999f, 0.9999f, 0.9999f)
+        shape.move(pos).forAllEdges { x1, y1, z1, x2, y2, z2 ->
+            renderLine(Vec3(x1, y1, z1), Vec3(x2, y2, z2), edgeColor, lineWidth, phase)
+        }
+        matrixStack.popPose()
     }
 
     fun RenderContext.renderBlock(
