@@ -1,9 +1,7 @@
 package com.github.noamm9.features.impl.dev
 
-import com.github.noamm9.config.types.ButtonSetting
-import com.github.noamm9.config.types.ColorSetting
-import com.github.noamm9.config.types.DropdownSetting
-import com.github.noamm9.config.types.KeybindSetting
+import com.github.noamm9.config.ConfigHolder
+import com.github.noamm9.config.types.*
 import com.github.noamm9.event.impl.KeyboardEvent
 import com.github.noamm9.event.impl.MouseClickEvent
 import com.github.noamm9.features.Feature
@@ -23,11 +21,7 @@ object ClickGui: Feature("A feature used to change the ClickGui configuration.",
     }.withDescription("Opens the HUD Editor Screen where you can change you HUD elements size and position.")
 
     val resetButton by ButtonSetting("Reset Settings") {
-        accentColor.reset()
-        panelSorting.reset()
-        openKeybind.scanCode = 0
-        openKeybind.isMouse = false
-        openKeybind.reset()
+        configSettings.forEach(ConfigHolder<*>::reset)
     }.withDescription("Reverts settings back to their original values.")
 
     override fun init() {
