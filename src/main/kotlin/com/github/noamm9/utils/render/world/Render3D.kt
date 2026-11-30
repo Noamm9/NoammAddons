@@ -2,6 +2,8 @@ package com.github.noamm9.utils.render.world
 
 import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.compat.rotateCompat
+import com.github.noamm9.mixin.IVoxelShape
+import com.github.noamm9.utils.ColorUtils.withAlpha
 import com.github.noamm9.utils.NumbersUtils.times
 import com.github.noamm9.utils.render.Render2D.visualOrder
 import com.github.noamm9.utils.render.RenderHelper.width
@@ -9,7 +11,6 @@ import net.minecraft.client.gui.Font
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.util.LightCoordsUtil
-import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.Shapes
@@ -29,17 +30,44 @@ object Render3D {
     ) {
         if (! outline && ! fill) return
 
-        val state = mc.level?.getBlockState(pos) ?: return
-        val shape = if (state.block != Blocks.AIR) state.getShape(mc.level !!, pos) else Shapes.block()
+        val level = mc.level ?: return
+        val state = level.getBlockState(pos)
+        val shape = if (state.isAir) Shapes.block() else state.getShape(level, pos)
 
-        val minX = pos.x + shape.min(Direction.Axis.X)
-        val minY = pos.y + shape.min(Direction.Axis.Y)
-        val minZ = pos.z + shape.min(Direction.Axis.Z)
-        val maxX = pos.x + shape.max(Direction.Axis.X)
-        val maxY = pos.y + shape.max(Direction.Axis.Y)
-        val maxZ = pos.z + shape.max(Direction.Axis.Z)
+        matrixStack.pushPose()
+        matrixStack.translate(pos.x - camera.pos.x, pos.y - camera.pos.y, pos.z - camera.pos.z)
+        val pose = pose()
 
-        renderBoxBounds(minX, minY, minZ, maxX, maxY, maxZ, outlineColor, fillColor, outline, fill, phase, lineWidth)
+        if (fill) {
+            val batch = RenderBatcher.filledBatch(phase)
+            val xs = shape.getCoords(Direction.Axis.X)
+            val ys = shape.getCoords(Direction.Axis.Y)
+            val zs = shape.getCoords(Direction.Axis.Z)
+            (shape as IVoxelShape).shape.forAllFaces { direction, x, y, z ->
+                batch.addFaceVertices(
+                    pose, direction,
+                    xs.getDouble(x).toFloat(), ys.getDouble(y).toFloat(), zs.getDouble(z).toFloat(),
+                    xs.getDouble(x + 1).toFloat(), ys.getDouble(y + 1).toFloat(), zs.getDouble(z + 1).toFloat(),
+                    fillColor.red / 255f, fillColor.green / 255f, fillColor.blue / 255f, fillColor.alpha / 255f
+                )
+            }
+        }
+
+        if (outline) {
+            val batch = RenderBatcher.lineBatch(phase)
+            val outlineAlpha = if (fill && fillColor === outlineColor) 1f else outlineColor.alpha / 255f
+            shape.forAllEdges { x1, y1, z1, x2, y2, z2 ->
+                batch.line(
+                    pose,
+                    x1.toFloat(), y1.toFloat(), z1.toFloat(),
+                    x2.toFloat(), y2.toFloat(), z2.toFloat(),
+                    outlineColor.red / 255f, outlineColor.green / 255f, outlineColor.blue / 255f, outlineAlpha,
+                    lineWidth.toFloat()
+                )
+            }
+        }
+
+        matrixStack.popPose()
     }
 
     fun RenderContext.renderBlock(
@@ -58,21 +86,22 @@ object Render3D {
         thickness: Number = 2,
         phase: Boolean = false
     ) {
-        matrixStack.pushPose()
-        matrixStack.translate(camera.pos.reverse())
-        val pose = pose()
-        val buffer = RenderBatcher.circleBatch(phase)
-
-        val r = color.red / 255f
-        val g = color.green / 255f
-        val b = color.blue / 255f
-        val a = color.alpha / 255f
-        val segments = (36 * radius).toInt()
         val size = thickness.toDouble() / 40.0
         val innerR = radius.toDouble() - size
         val outerR = radius.toDouble() + size
         val bottomY = (center.y - size).toFloat()
         val topY = (center.y + size).toFloat()
+        val segments = (36 * radius).toInt()
+
+        val r = color.red / 255f
+        val g = color.green / 255f
+        val b = color.blue / 255f
+        val a = color.alpha / 255f
+
+        matrixStack.pushPose()
+        matrixStack.translate(camera.pos.reverse())
+        val buffer = RenderBatcher.circleBatch(phase)
+        val pose = pose()
 
         for (i in 0 until segments) {
             val angle1 = i * (2.0 * Math.PI / segments)
@@ -225,19 +254,18 @@ object Render3D {
         val pose = pose()
 
         if (fill) RenderBatcher.filledBatch(phase).addFilledBoxVertices(
-            pose,
-            minX,
-            minY, minZ, maxX, maxY, maxZ, fillColor.red / 255f,
-            fillColor.green / 255f, fillColor.blue / 255f, fillColor.alpha / 255f
+            pose, minX, minY, minZ, maxX, maxY, maxZ,
+            fillColor.red / 255f, fillColor.green / 255f, fillColor.blue / 255f, fillColor.alpha / 255f
         )
 
-        val outlineAlpha = if (fill && fillColor === outlineColor) 1f else outlineColor.alpha / 255f
-        if (outline) RenderBatcher.lineBatch(phase).addLineBoxVertices(
-            pose,
-            minX,
-            minY, minZ, maxX, maxY, maxZ, outlineColor.red / 255f,
-            outlineColor.green / 255f, outlineColor.blue / 255f, outlineAlpha, lineWidth.toFloat()
-        )
+        if (outline) {
+            val outlineAlpha = if (fill && fillColor === outlineColor) 1f else outlineColor.alpha / 255f
+            RenderBatcher.lineBatch(phase).addLineBoxVertices(
+                pose, minX, minY, minZ, maxX, maxY, maxZ,
+                outlineColor.red / 255f, outlineColor.green / 255f, outlineColor.blue / 255f,
+                outlineAlpha, lineWidth.toFloat()
+            )
+        }
 
         matrixStack.popPose()
     }
@@ -287,18 +315,18 @@ object Render3D {
     ) = renderString(text, pos.x, pos.y, pos.z, color, scale, phase)
 
     fun RenderContext.renderRainbowLine(start: Vec3, finish: Vec3, thickness: Number, alpha: Float) {
-        matrixStack.pushPose()
-        matrixStack.translate(camera.pos.reverse())
-        val pose = pose()
-
-        val buffer = RenderBatcher.lineBatch(false)
-        val direction = finish.subtract(start).normalize()
         val timeOffset = (System.currentTimeMillis() % 100000L) / 1000f
-        val segments = 10
+        val direction = finish.subtract(start).normalize()
         val nx = direction.x.toFloat()
         val ny = direction.y.toFloat()
         val nz = direction.z.toFloat()
         val w = thickness.toFloat()
+        val segments = 10
+
+        matrixStack.pushPose()
+        matrixStack.translate(camera.pos.reverse())
+        val batch = RenderBatcher.lineBatch(false)
+        val pose = pose()
 
         for (i in 0 until segments) {
             val t0 = i / segments.toFloat()
@@ -321,38 +349,37 @@ object Render3D {
             val g1 = ((rgb1 shr 8) and 0xFF) / 255f
             val b1 = (rgb1 and 0xFF) / 255f
 
-            buffer.vertex(pose, p0.x.toFloat(), p0.y.toFloat(), p0.z.toFloat(), r0, g0, b0, alpha, nx, ny, nz, w)
-            buffer.vertex(pose, p1.x.toFloat(), p1.y.toFloat(), p1.z.toFloat(), r1, g1, b1, alpha, nx, ny, nz, w)
+            batch.vertex(pose, p0.x.toFloat(), p0.y.toFloat(), p0.z.toFloat(), r0, g0, b0, alpha, nx, ny, nz, w)
+            batch.vertex(pose, p1.x.toFloat(), p1.y.toFloat(), p1.z.toFloat(), r1, g1, b1, alpha, nx, ny, nz, w)
         }
 
         matrixStack.popPose()
     }
 
+    fun RenderContext.renderTracer(point: Vec3, color: Color, thickness: Number = 2.5) {
+        val cameraPoint = camera.pos.add(Vec3.directionFromRotation(camera.xRot, camera.yRot))
+        renderLine(cameraPoint, point, color.withAlpha(255), thickness, true)
+    }
+
     fun RenderContext.renderLine(start: Vec3, finish: Vec3, color: Color, thickness: Number = 2, phase: Boolean = false) {
+        renderLine(start.x, start.y, start.z, finish.x, finish.y, finish.z, color, thickness, phase)
+    }
+
+    private fun RenderContext.renderLine(
+        x1: Double, y1: Double, z1: Double,
+        x2: Double, y2: Double, z2: Double,
+        color: Color,
+        thickness: Number = 2,
+        phase: Boolean = false
+    ) {
         matrixStack.pushPose()
         matrixStack.translate(camera.pos.reverse())
 
         RenderBatcher.lineBatch(phase).line(
             pose(),
-            start.x.toFloat(), start.y.toFloat(), start.z.toFloat(),
-            finish.x.toFloat(), finish.y.toFloat(), finish.z.toFloat(),
+            x1.toFloat(), y1.toFloat(), z1.toFloat(),
+            x2.toFloat(), y2.toFloat(), z2.toFloat(),
             color.red / 255f, color.green / 255f, color.blue / 255f, color.alpha / 255f,
-            thickness.toFloat()
-        )
-
-        matrixStack.popPose()
-    }
-
-    fun RenderContext.renderTracer(point: Vec3, color: Color, thickness: Number = 2.5) {
-        matrixStack.pushPose()
-        matrixStack.translate(camera.pos.reverse())
-
-        val cameraPoint = camera.pos.add(Vec3.directionFromRotation(camera.xRot, camera.yRot))
-        RenderBatcher.lineBatch(phase = true).line(
-            pose(),
-            cameraPoint.x.toFloat(), cameraPoint.y.toFloat(), cameraPoint.z.toFloat(),
-            point.x.toFloat(), point.y.toFloat(), point.z.toFloat(),
-            color.red / 255f, color.green / 255f, color.blue / 255f, 1f,
             thickness.toFloat()
         )
 
