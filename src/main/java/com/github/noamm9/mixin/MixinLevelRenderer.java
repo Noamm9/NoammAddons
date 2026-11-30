@@ -37,6 +37,8 @@ public class MixinLevelRenderer {
     )
     private void copyWorldDepthToOutline(CallbackInfo ci) {
         if (NoammAddons.isCheat) return;
+        // lunar client creates outline target without a depth texture, FUCK LUNAR CLIENT
+        if (entityOutlineTarget.getDepthTexture() == null) return;
         entityOutlineTarget.copyDepthFrom(gameRenderer.mainRenderTarget());
     }
     *///?} else {
