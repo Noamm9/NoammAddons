@@ -15,7 +15,7 @@ class SoundSetting(name: String, defaultValue: SoundEvent): ConfigHolder<SoundEv
 
     companion object {
         val allSounds by lazy {
-            BuiltInRegistries.SOUND_EVENT.sortedByDescending { SoundUtils.MAP[it.location] }
+            BuiltInRegistries.SOUND_EVENT.filter { it.location.namespace == "minecraft" }.sortedByDescending { SoundUtils.MAP[it.location] }
         }
 
         fun getSound(loc: Identifier): Holder.Reference<SoundEvent>? {
