@@ -7,6 +7,7 @@ import com.github.noamm9.utils.render.world.iris.IrisCompatibility
 import com.github.noamm9.utils.render.world.iris.IrisShaderType
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.rendertype.LayeringTransform
 import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.resources.Identifier
@@ -70,8 +71,8 @@ object NoammRenderTypes: ISelfInit {
     val DEBUG_LINES = RenderType.create("NOAMM_DEBUG_LINES", RenderSetup.builder(MC_LINES_THROUGH_WALLS).createRenderSetup())
 
     val CIRCLE_FILLED = RenderType.create("NOAMM_CIRCLE_FILLED", RenderSetup.builder(MC_CIRCLE_FILLED).withOit(OitMode.FILLED).sortOnUpload().createRenderSetup())
-    val FILLED = RenderType.create("NOAMM_FILLED", RenderSetup.builder(MC_FILLED).withOit(OitMode.FILLED).sortOnUpload().createRenderSetup())
-    val LINES = RenderType.create("NOAMM_LINES", RenderSetup.builder(MC_LINES).withOit(OitMode.LINES).createRenderSetup())
+    val FILLED = RenderType.create("NOAMM_FILLED", RenderSetup.builder(MC_FILLED).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).withOit(OitMode.FILLED).sortOnUpload().createRenderSetup())
+    val LINES = RenderType.create("NOAMM_LINES", RenderSetup.builder(MC_LINES).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).withOit(OitMode.LINES).createRenderSetup())
 
     val alwaysOnTopTypes = setOf(DEBUG_FILLED, DEBUG_CIRCLE_FILLED, DEBUG_LINES)
 
