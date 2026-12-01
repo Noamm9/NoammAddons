@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "disabled": ["AutoTerminal"],
+  "disabled": [],
   "ScoreCalculation": {
     "maxBats": 5
   },
