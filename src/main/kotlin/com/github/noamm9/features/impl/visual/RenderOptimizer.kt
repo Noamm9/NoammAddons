@@ -24,6 +24,7 @@ object RenderOptimizer: Feature("Optimize Rendering by hiding useless stuff.") {
     private val hideNonStar by ToggleSetting("Hide Non Star Mob's Nametag")
     private val hideFallingBlocks by ToggleSetting("Hide Falling Blocks")
     private val hideLightning by ToggleSetting("Hide Lightning Bolts")
+    private val hideDisplayEntities by ToggleSetting("Hide Display Entities").withDescription("Hides block, item and text display entities")
     private val hideSoulWeaver by ToggleSetting("Hide Soul Weaver").withDescription("Hides the flying Heads from the Soul Weaver gloves")
     private val hideHealerFairy by ToggleSetting("Hide Healer Fairy").withDescription("Hides healer fairy")
     private val hideHealerOrbs by ToggleSetting("Hide Healer Orbs").withDescription("Hides healer support orbs in dungeons. excludes the Damage orb")
@@ -78,8 +79,9 @@ object RenderOptimizer: Feature("Optimize Rendering by hiding useless stuff.") {
                     val isBlock = packet.type == EntityTypes.FALLING_BLOCK && hideFallingBlocks.value
                     val isLightning = packet.type == EntityTypes.LIGHTNING_BOLT && hideLightning.value
                     val isXp = packet.type == EntityTypes.EXPERIENCE_ORB && hideXpOrbs.value
+                    val isDisplay = hideDisplayEntities.value && packet.type.equalsOneOf(EntityTypes.BLOCK_DISPLAY, EntityTypes.ITEM_DISPLAY, EntityTypes.TEXT_DISPLAY)
 
-                    if (isBlock || isLightning || isXp) event.isCanceled = true
+                    if (isBlock || isLightning || isXp || isDisplay) event.isCanceled = true
                 }
 
                 is ClientboundLevelParticlesPacket -> {
