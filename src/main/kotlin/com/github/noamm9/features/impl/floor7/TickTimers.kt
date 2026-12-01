@@ -16,11 +16,13 @@ object TickTimers: Feature("Shows various types of server tick timers for F7 bos
     private val format by DropdownSetting("Format", 0, listOf("Seconds", "Ticks"))
 
     private val maxor by ToggleSetting("Maxor Start").section("F7")
+    private val goldorStartTimer by ToggleSetting("Goldor Start Timer")
     private val goldorDeathTickTimer by ToggleSetting("Goldor Death Ticks")
     private val padTimer by ToggleSetting("Storm Pad Timer")
     private val pyTimer by ToggleSetting("Storm PY Timer")
 
     private var startTickTime = - 1
+    private var goldorStartTickTime = - 1
     private var goldorTickTime = - 1
     private var padTickTime = - 1
     private var pyTickTime = - 1
@@ -36,6 +38,7 @@ object TickTimers: Feature("Shows various types of server tick timers for F7 bos
             val textToRender = if (example) "§aStart: 150"
             else when {
                 startTickTime != - 1 -> formatTimer(startTickTime, 83, "§aStart:")
+                goldorStartTickTime != - 1 -> formatTimer(goldorStartTickTime, 64, "§aStart:")
                 goldorTickTime != - 1 -> formatTimer(goldorTickTime, 60, "§7Goldor:")
                 pyTickTime != - 1 -> formatTimer(pyTickTime, 75, "§5PY:")
                 padTickTime != - 1 -> formatTimer(padTickTime, 20, "§bPad:")
@@ -60,6 +63,7 @@ object TickTimers: Feature("Shows various types of server tick timers for F7 bos
                 }
 
                 "[BOSS] Storm: I should have known that I stood no chance." -> {
+                    if (goldorStartTimer.value) goldorStartTickTime = 64
                     if (pyTriggered) {
                         pyTriggered = false
                         pyTickTime = - 1
@@ -95,6 +99,7 @@ object TickTimers: Feature("Shows various types of server tick timers for F7 bos
 
             if (pyTimer.value && pyTickTime >= 0) pyTickTime --
 
+            if (goldorStartTickTime != - 1) goldorStartTickTime --
             if (goldorTickTime >= 0) {
                 goldorTickTime --
                 if (goldorTickTime == 0) goldorTickTime = 60
@@ -104,6 +109,7 @@ object TickTimers: Feature("Shows various types of server tick timers for F7 bos
 
     private fun reset() {
         padTickTime = - 1
+        goldorStartTickTime = - 1
         goldorTickTime = - 1
         startTickTime = - 1
         stormActive = false
