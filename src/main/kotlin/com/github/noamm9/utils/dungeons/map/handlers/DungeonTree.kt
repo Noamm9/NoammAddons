@@ -29,37 +29,30 @@ object DungeonTree: ISelfInit {
     fun isFairy(door: DoorTile): Boolean {
         val currentRoom = ScanUtils.currentRoom ?: return false
         val lastRoom = ScanUtils.lastKnownRoom ?: return false
+        if (! isFairyExit(door)) return false
 
-        getBloodRush()
-
-        val fRoom = fairyRoom ?: return false
-        val prevRoom = roomBeforeFairy ?: return false
-        val nextRoom = nextRoomAfterFairy ?: return false
-        if (! prevRoom.equalsOneOf(currentRoom, lastRoom)) return false
-
-        val rooms = door.roomTiles.mapNotNull { it.uniqueRoom }
-        if (rooms.size != 2) return false
-        val (r1, r2) = rooms
-
-        return (r1 == fRoom && r2 == nextRoom) || (r1 == nextRoom && r2 == fRoom)
+        return roomBeforeFairy?.equalsOneOf(currentRoom, lastRoom) == true
     }
 
     fun isFairyEntrance(door: DoorTile): Boolean {
         getBloodRush()
+        return door.connects(fairyRoom, roomBeforeFairy)
+    }
 
-        val fRoom = fairyRoom ?: return false
-        val prevRoom = roomBeforeFairy ?: return false
+    fun isFairyExit(door: DoorTile): Boolean {
+        getBloodRush()
+        return door.connects(fairyRoom, nextRoomAfterFairy)
+    }
 
-        val rooms = door.roomTiles.mapNotNull { it.uniqueRoom }
-        if (rooms.size != 2) return false
-
-        return fRoom in rooms && prevRoom in rooms
+    private fun DoorTile.connects(room1: UniqueRoom?, room2: UniqueRoom?): Boolean {
+        if (room1 == null || room2 == null) return false
+        val rooms = roomTiles.mapNotNull { it.uniqueRoom }
+        return rooms.size == 2 && room1 in rooms && room2 in rooms
     }
 
     fun getBloodRush(): List<UniqueRoom> = bloodRushCache ?: run {
         val graph = getSplits()
         val start = graph.keys.find { it.data.type == RoomType.ENTRANCE } ?: return emptyList()
-        val target = graph.keys.find { it.data.type == RoomType.BLOOD } ?: return emptyList()
 
         val queue = ArrayDeque<UniqueRoom>()
         val previous = mutableMapOf<UniqueRoom, UniqueRoom?>()
@@ -69,7 +62,6 @@ object DungeonTree: ISelfInit {
 
         while (queue.isNotEmpty()) {
             val room = queue.removeFirst()
-            if (room == target) break
 
             graph[room]?.forEach { neighbor ->
                 if (neighbor !in previous) {
@@ -79,26 +71,16 @@ object DungeonTree: ISelfInit {
             }
         }
 
-        if (target !in previous) return emptyList()
+        fairyRoom = previous.keys.find { it.data.type == RoomType.FAIRY }
+        roomBeforeFairy = fairyRoom?.let(previous::get)
 
-        val path = mutableListOf<UniqueRoom>()
-        var room: UniqueRoom? = target
-        while (room != null) {
-            path.add(room)
-            room = previous[room]
-        }
+        val target = previous.keys.find { it.data.type == RoomType.BLOOD } ?: return emptyList()
+        val path = generateSequence(target) { previous[it] }.toList().asReversed()
 
-        val reversedPath = path.asReversed()
-        bloodRushCache = reversedPath
+        val fairyIndex = path.indexOf(fairyRoom)
+        if (fairyIndex > 0) nextRoomAfterFairy = path.getOrNull(fairyIndex + 1)
 
-        val fairyIndex = reversedPath.indexOfFirst { it.data.type == RoomType.FAIRY }
-        if (fairyIndex > 0 && fairyIndex < reversedPath.size - 1) {
-            roomBeforeFairy = reversedPath[fairyIndex - 1]
-            fairyRoom = reversedPath[fairyIndex]
-            nextRoomAfterFairy = reversedPath[fairyIndex + 1]
-        }
-
-        return reversedPath
+        return path.also(::bloodRushCache::set)
     }
 
     private fun getSplits(): Map<UniqueRoom, Set<UniqueRoom>> = splitsCache ?: run {
