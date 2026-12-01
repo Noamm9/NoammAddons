@@ -63,7 +63,8 @@ class ClickGuiScreen: Screen(Component.literal("ClickGUI")) {
         categoryPanels.forEach { if (it != draggingPanel) it.render(context, mX, mY) }
         draggingPanel?.render(context, mX, mY)
 
-        configWindows.forEachIndexed { index, window -> window.render(context, mX, mY, index == configWindows.lastIndex) }
+        val hoveredWindow = configWindows.lastOrNull { it.contains(mX.toFloat(), mY.toFloat()) }
+        configWindows.forEachIndexed { index, window -> window.render(context, mX, mY, index == configWindows.lastIndex, window == hoveredWindow) }
 
         val cursor = configWindows.asReversed().firstNotNullOfOrNull { it.cursorAt(mX.toFloat(), mY.toFloat()) }
         if (cursor == null) MouseHelper.resetCursor()
@@ -259,15 +260,17 @@ class ClickGuiScreen: Screen(Component.literal("ClickGUI")) {
     }
 
     fun openFeatureWindow(feature: Feature, preferredX: Float? = null, preferredY: Float? = null) {
-        configWindows.find { it.feature == feature }?.let {
+        openWindow((feature as? IFeatureWindow)?.run { feature.createWindow() } ?: FeatureConfigWindow(feature), preferredX, preferredY)
+    }
+
+    fun openWindow(window: FeatureWindow, preferredX: Float? = null, preferredY: Float? = null) {
+        searchHandler.listening = false
+
+        configWindows.find { it.feature == window.feature && it::class == window::class }?.let {
             focusWindow(it)
-            searchHandler.listening = false
             return
         }
 
-        searchHandler.listening = false
-
-        val window = (feature as? IFeatureWindow)?.run { feature.createWindow() } ?: FeatureConfigWindow(feature)
         val offset = configWindows.size * windowCascadeOffset
         val startX = preferredX ?: (((Resolution.width - window.defaultWidth) / 2f) + offset)
         val startY = preferredY ?: (((Resolution.height - window.defaultHeight) / 2f) + offset)

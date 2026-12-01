@@ -1,30 +1,31 @@
-package com.github.noamm9.features.impl.general
+package com.github.noamm9.features.impl.general.chat
 
 import com.github.noamm9.NoammAddons
-import com.github.noamm9.commands.CommandBuilder
-import com.github.noamm9.commands.NaCommand
 import com.github.noamm9.config.PogObject
+import com.github.noamm9.config.types.ButtonSetting
 import com.github.noamm9.config.types.ToggleSetting
 import com.github.noamm9.event.impl.*
 import com.github.noamm9.features.Feature
 import com.github.noamm9.init.DataDownloader
-import com.github.noamm9.init.types.ICommandProvider
 import com.github.noamm9.interfaces.IChatComponent
+import com.github.noamm9.ui.clickgui.ClickGuiScreen
 import com.github.noamm9.ui.notification.NotificationManager
 import com.github.noamm9.utils.*
 import com.github.noamm9.utils.ChatUtils.removeFormatting
 import com.github.noamm9.utils.Utils.send
 import com.mojang.blaze3d.platform.InputConstants
-import com.mojang.brigadier.arguments.StringArgumentType
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.multiplayer.chat.GuiMessage
 import net.minecraft.network.chat.*
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket
 
-object ChatFeatures: Feature(jsonName = "Chat", description = "Useful tweaks for the chat such as Ctrl + Click to copy messages."), ICommandProvider {
+object ChatFeatures: Feature(jsonName = "Chat", description = "Useful tweaks for the chat such as Ctrl + Click to copy messages.") {
     private val ctrlClickToCopy by ToggleSetting("Ctrl Click to Copy", true).withDescription("Ctrl + Left Click a message to copy it to your clipboard.")
     private val removeUselessMessages by ToggleSetting("Remove useless messages", true).withDescription("Removes a lot of useless messages from the chat.")
+    private val editChatHiders by ButtonSetting("Edit Chat Hiders") {
+        (mc.gui.screen() as? ClickGuiScreen)?.openWindow(ChatHiderWindow(this))
+    }.withDescription("Hide chat messages that match your own regexes.").showIf { removeUselessMessages.value }
     private val explosiveShotDamage by ToggleSetting("Explosive Shot Damage", true).withDescription("Shows the damage per enemy dealt by your Explosive Shot.")
     private val chatEmoji by ToggleSetting("Chat Emoji", true).withDescription("Lets you use [MVP++] emojis in chat")
 
@@ -33,52 +34,10 @@ object ChatFeatures: Feature(jsonName = "Chat", description = "Useful tweaks for
     //#endif
 
     private val uselessMessages by lazy { DataDownloader.loadJson<List<String>>("uselessMessages.json").map(::Regex) }
-    private val customHiders = PogObject("customHiders", mutableListOf<Regex>())
+    val customHiders = PogObject("customHiders", mutableListOf<Regex>())
 
     private val explosiveShotRegex = Regex("^Your Explosive Shot hit (\\d+) (enemy|enemies) for ([\\d,.]+) damage\\.$") // https://regex101.com/r/xsBn8E/1
     private var lastMessageBlank = false
-
-    override fun CommandBuilder.command() {
-        setName(*NaCommand.names)
-        literal("chathider") {
-            description("Manages the custom chat hider regexes")
-            requires("Enable the $name Feature to use /na chathider.") { enabled }
-            runs { ChatUtils.modMessage("&bUsage: /na chathider <add|remove|list>") }
-
-            literal("add") {
-                argument("regex", StringArgumentType.greedyString()) {
-                    runs {
-                        val str = StringArgumentType.getString(it, "regex")
-                        val list = customHiders.get().map(Regex::pattern)
-                        if (str in list) return@runs ChatUtils.modMessage("&cRegex is Already in the list!")
-                        val regex = catch { Regex(str) } ?: return@runs ChatUtils.modMessage("&cInvalid Regex syntax!")
-                        customHiders.get().add(regex)
-                        customHiders.save()
-                        ChatUtils.modMessage("&aSaved new Regex.")
-                    }
-                }
-            }
-
-            literal("remove") {
-                argument("regex", StringArgumentType.greedyString()) {
-                    suggests { customHiders.get().map(Regex::pattern) }
-                    runs {
-                        val str = StringArgumentType.getString(it, "regex")
-                        val removed = customHiders.get().removeIf { it.pattern == str }
-                        ChatUtils.modMessage(if (removed) "&aRemoved Regex." else "&cNo matching regex found.")
-                        customHiders.save()
-                    }
-                }
-            }
-
-            literal("list") {
-                runs {
-                    ChatUtils.modMessage("customHiders:")
-                    ChatUtils.chat(customHiders.get().joinToString("\n") { it.pattern })
-                }
-            }
-        }
-    }
 
     override fun init() {
         register<MouseClickEvent> {
