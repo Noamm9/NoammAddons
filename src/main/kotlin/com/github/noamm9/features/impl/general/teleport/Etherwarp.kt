@@ -40,18 +40,32 @@ object Etherwarp: Feature("Etherwarp overlay and sound."), IFeatureWindow {
 
     //#if CHEAT
     private val leftClick by ToggleSetting("Left-Click Etherwarp").section("Left Click")
+    private val showOverlayWhileHolding by ToggleSetting("Show Overlay While Holding", false).withDescription("Shows the etherwarp overlay while holding aotv").showIf { leftClick.value && autoSneak.value }
     private val swingHandToggle by ToggleSetting("Swing Hand", true).showIf { leftClick.value }
     private val autoSneak by ToggleSetting("Auto Sneak", false).showIf { leftClick.value }
     private val autoSneakDelay by SliderSetting("Auto Sneak Delay", 50, 50, 150, 1).showIf { leftClick.value && autoSneak.value }
     //#endif
 
+    private fun showOverlayWithoutSneaking(): Boolean {
+        //#if CHEAT
+        return leftClick.value && showOverlayWhileHolding.value && autoSneak.value
+        //#else
+        //!return false
+        //#endif
+    }
+
     override fun init() {
         register<RenderWorldEvent> {
             if (! overlay.value) return@register
             val heldItem = player.mainHandItem.takeUnless { it.isEmpty } ?: return@register
-            if (! mc.options.keyShift.isDown && heldItem.skyblockId != "ETHERWARP_CONDUIT") return@register
+            if (! mc.options.keyShift.isDown && heldItem.skyblockId != "ETHERWARP_CONDUIT" && ! showOverlayWithoutSneaking()) return@register
             val distance = EtherwarpHelper.getEtherwarpDistance(heldItem) ?: return@register
-            val (valid, pos) = EtherwarpHelper.getEtherPos(player.position(), player.lookAngle, distance)
+            val (valid, pos) = EtherwarpHelper.getEtherPos(
+                player.position(),
+                player.lookAngle,
+                distance,
+                assumeSneaking = ! player.isCrouching && showOverlayWithoutSneaking()
+            )
             if (! valid && ! showFail.value) return@register
             pos ?: return@register
 
