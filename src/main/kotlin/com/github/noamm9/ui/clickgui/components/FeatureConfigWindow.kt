@@ -137,7 +137,7 @@ open class FeatureConfigWindow(feature: Feature): FeatureWindow(feature) {
 
             setting.draw(context, mouseX, mouseY)
 
-            val isHovered = mouseX >= setting.x && mouseX <= setting.x + setting.width &&
+            val isHovered = hovered && mouseX >= setting.x && mouseX <= setting.x + setting.width &&
                 mouseY >= setting.y && mouseY <= setting.y + setting.height &&
                 isInsideContent(mouseX.toFloat(), mouseY.toFloat())
 

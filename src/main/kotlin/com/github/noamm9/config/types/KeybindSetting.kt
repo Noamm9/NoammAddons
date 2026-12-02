@@ -37,6 +37,12 @@ class KeybindSetting(
 
     fun matches(code: Int, mouse: Boolean) = value != InputConstants.UNKNOWN.value && isMouse == mouse && value == code
 
+    override fun reset() {
+        super.reset()
+        isMouse = false
+        scanCode = 0
+    }
+
     override fun write() = gsonObject {
         writeInputSystem()
         addProperty("key", value)

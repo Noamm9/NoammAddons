@@ -55,7 +55,10 @@ configure<LoomGradleExtensionAPI> {
 
     afterEvaluate {
         runs.configureEach {
-            jvmArguments.add("-XX:+AllowEnhancedClassRedefinition")
+            jvmArguments.addAll(
+                "-XX:+IgnoreUnrecognizedVMOptions",
+                "-XX:+AllowEnhancedClassRedefinition",
+            )
         }
     }
 }

@@ -2,9 +2,7 @@ package com.github.noamm9.features.impl.dungeon.leapmenu
 
 import com.github.noamm9.utils.ColorUtils.lerp
 import com.github.noamm9.utils.MathUtils
-import com.github.noamm9.utils.dungeons.DungeonListener
-import com.github.noamm9.utils.dungeons.DungeonPlayer
-import com.github.noamm9.utils.dungeons.F7Listener
+import com.github.noamm9.utils.dungeons.*
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import java.awt.Color
 
@@ -22,7 +20,7 @@ abstract class LeapMenuRenderer {
     fun leapBoxColor(player: DungeonPlayer, isHovered: Boolean) = when {
         LeapMenu.showLastDoorOpener.value && DungeonListener.lastDoorOpener == player -> if (isHovered) doorOpenerBgHover else doorOpenerBg
         LeapMenu.tintDeadPlayers.value && player.isDead -> boxBg.lerp(Color.RED, 0.2f).let { if (isHovered) it.brighter() else it }
-        LeapMenu.highlightInCore.value && F7Listener.section.ordinal > 4 && inCoreBox.contains(
+        LeapMenu.highlightInCore.value && F7Listener.section.ordinal > 3 && inCoreBox.contains(
             player.entity?.x ?: .0,
             player.entity?.y ?: .0,
             player.entity?.z ?: .0

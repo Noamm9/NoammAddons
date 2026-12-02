@@ -11,7 +11,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import kotlinx.io.IOException
 
-object NoammAPI {
+internal object NoammAPI {
     const val URL = "https://api.noamm.org"
     @Volatile private var sessionExpired = false
     @Volatile private var outdatedWarned = false

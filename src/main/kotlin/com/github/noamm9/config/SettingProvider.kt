@@ -11,10 +11,10 @@ interface SettingProvider {
 
     fun getSettingByName(key: String?) = configSettings.find { it.jsonName == key && it is Savable }
 
-    fun createSoundSettings(name: String, sound: SoundEvent, showIf: () -> Boolean = { true }): ButtonSetting {
+    fun createSoundSettings(name: String, sound: SoundEvent, jsonPrefix: String = "", showIf: () -> Boolean = { true }): ButtonSetting {
         val sound = SoundSetting(name, sound).withDescription("The internal Minecraft sound key to play.").showIf(showIf)
-        val volume = SliderSetting("Volume", 0.5f, 0f, 1f, 0.1f).withDescription("The loudness of the sound.").showIf(showIf)
-        val pitch = SliderSetting("Pitch", 1f, 0f, 2f, 0.1f).withDescription("The pitch/frequency of the sound.").showIf(showIf)
+        val volume = SliderSetting("Volume", 0.5f, 0f, 1f, 0.1f).withDescription("The loudness of the sound.").showIf(showIf).jsonName("$jsonPrefix Volume".trim())
+        val pitch = SliderSetting("Pitch", 1f, 0f, 2f, 0.1f).withDescription("The pitch/frequency of the sound.").showIf(showIf).jsonName("$jsonPrefix Pitch".trim())
         val play = ButtonSetting("Play Sound", false) {
             mc.execute { repeat(5) { SoundUtils.playSound(sound.value, volume.value, pitch.value) } }
         }.withDescription("Click to test the current sound configuration.").showIf(showIf)

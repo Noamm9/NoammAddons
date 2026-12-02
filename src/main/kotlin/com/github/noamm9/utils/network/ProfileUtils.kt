@@ -22,7 +22,7 @@ import java.io.IOException
 import java.util.*
 import java.util.concurrent.*
 
-object ProfileUtils {
+internal object ProfileUtils {
     private const val mowojang = "https://mowojang.matdoes.dev/"
     private const val mojang = "https://api.minecraftservices.com/minecraft/profile/lookup/name/"
     @Volatile private var shit = 0L

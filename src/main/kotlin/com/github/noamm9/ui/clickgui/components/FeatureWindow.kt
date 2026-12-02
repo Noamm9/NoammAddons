@@ -33,12 +33,16 @@ abstract class FeatureWindow(val feature: Feature) {
     protected var height = 0f
         private set
 
+    protected open val title get() = feature.name
+
     abstract val defaultWidth: Float
     abstract val defaultHeight: Float
     protected abstract val minWidth: Float
     protected abstract val minHeight: Float
 
     var dragging = false
+    protected var hovered = false
+        private set
     private var dragOffsetX = 0f
     private var dragOffsetY = 0f
 
@@ -82,7 +86,8 @@ abstract class FeatureWindow(val feature: Feature) {
 
     open fun onClose() {}
 
-    fun render(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, focused: Boolean) {
+    fun render(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, focused: Boolean, hovered: Boolean) {
+        this.hovered = hovered
         val mx = mouseX.toFloat()
         val my = mouseY.toFloat()
 
@@ -100,7 +105,7 @@ abstract class FeatureWindow(val feature: Feature) {
         context.drawRect(x, y, width, 2f, Style.accentColor.withAlpha(if (focused) 255 else 180))
         context.drawBorder(x, y, width, height, frameColor)
 
-        context.drawCenteredString("§l${feature.name}", x + (width / 2f), y + 8f)
+        context.drawCenteredString("§l$title", x + (width / 2f), y + 8f)
         drawCloseButton(context, closeHovered)
 
         drawContent(context, mouseX, mouseY)

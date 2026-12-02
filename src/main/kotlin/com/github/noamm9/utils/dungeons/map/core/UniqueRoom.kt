@@ -112,7 +112,7 @@ class UniqueRoom(arrX: Int, arrY: Int, roomTile: RoomTile) {
         tiles.removeIf { it.x == tile.x && it.z == tile.z }
         tiles.add(tile)
 
-        if (x < topLeft.first || (x == topLeft.first && y < topLeft.second)) {
+        if (x < topLeft.first || (x == topLeft.first && y <= topLeft.second)) {
             topLeft = Pair(x, y)
             mainRoom = tile
         }
@@ -122,6 +122,28 @@ class UniqueRoom(arrX: Int, arrY: Int, roomTile: RoomTile) {
             return
         }
 
+        updateCenter()
+    }
+
+    fun removeTile(tile: RoomTile) {
+        if (! tiles.remove(tile)) return
+        boundsDirty = true
+        if (tiles.isEmpty()) return
+
+        if (mainRoom == tile) {
+            mainRoom = tiles.minWith(compareBy({ it.getGridPos().second }, { it.getGridPos().first }))
+            topLeft = mainRoom.getGridPos().let { (row, column) -> column to row }
+        }
+
+        if (tiles.size == 1) {
+            center = topLeft
+            return
+        }
+
+        updateCenter()
+    }
+
+    private fun updateCenter() {
         val roomTiles = tiles.mapNotNull { tile -> if (tile.isSeparator) null else tile.getGridPos() }.ifEmpty { return }
         val xRooms = roomTiles.groupBy { it.second }.entries.sortedByDescending { it.value.size } // column groups
         val zRooms = roomTiles.groupBy { it.first }.entries.sortedByDescending { it.value.size }  // row groups

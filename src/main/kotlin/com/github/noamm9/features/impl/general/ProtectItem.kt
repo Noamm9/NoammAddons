@@ -74,7 +74,7 @@ object ProtectItem: Feature("Prevents dropping or selling important items via /p
             val type = getProtectType(stack).takeUnless { it == ProtectType.None } ?: return@register
 
             val isThrowing = event.clickType == ContainerInput.THROW || event.slotId == - 999
-            val isSelling = isSellMenu() && event.slotId in menu.slots.indices
+            val isSelling = menu.slots.getOrNull(event.slotId)?.container === player.inventory && isSellMenu()
 
             if (isThrowing || isSelling || type == ProtectType.HypixelBullshit) {
                 if (protectNotification.value) NotificationManager.push("Action Blocked", "This item is protected!", 1500L)
