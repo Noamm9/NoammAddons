@@ -81,25 +81,26 @@ object Render2D: ISelfInit {
     }
 
     fun GuiGraphicsExtractor.drawBorder(x: Number, y: Number, width: Number, height: Number, color: Color = Color.WHITE, thickness: Number = 1) {
-        drawRect(x, y, width, thickness, color)
-        drawRect(x, y + height - thickness, width, thickness, color)
-        drawRect(x, y + thickness, thickness, height - thickness * 2, color)
-        drawRect(x + width - thickness, y + thickness, thickness, height - thickness * 2, color)
-    }
-
-    // At fractional HUD scales/positions each side of drawBorder rounds to a different pixel count,
-    // so snap the edges to screen pixels to keep all four sides equally thick.
-    fun GuiGraphicsExtractor.drawPixelBorder(x: Number, y: Number, width: Number, height: Number, color: Color = Color.WHITE, thickness: Number = 1) {
         val m = pose()
-        if (m.m01 != 0f || m.m10 != 0f) return drawBorder(x, y, width, height, color, thickness)
+        if (m.m01 != 0f || m.m10 != 0f) {
+            drawRect(x, y, width, thickness, color)
+            drawRect(x, y + height - thickness, width, thickness, color)
+            drawRect(x, y + thickness, thickness, height - thickness * 2, color)
+            drawRect(x + width - thickness, y + thickness, thickness, height - thickness * 2, color)
+            return
+        }
 
         val guiScale = mc.window.guiScale.toFloat()
         val fx = x.toFloat()
         val fy = y.toFloat()
-        val left = ((m.m00 * fx + m.m20) * guiScale).roundToInt()
-        val top = ((m.m11 * fy + m.m21) * guiScale).roundToInt()
-        val right = ((m.m00 * (fx + width.toFloat()) + m.m20) * guiScale).roundToInt()
-        val bottom = ((m.m11 * (fy + height.toFloat()) + m.m21) * guiScale).roundToInt()
+        val x1 = ((m.m00 * fx + m.m20) * guiScale).roundToInt()
+        val y1 = ((m.m11 * fy + m.m21) * guiScale).roundToInt()
+        val x2 = ((m.m00 * (fx + width.toFloat()) + m.m20) * guiScale).roundToInt()
+        val y2 = ((m.m11 * (fy + height.toFloat()) + m.m21) * guiScale).roundToInt()
+        val left = min(x1, x2)
+        val top = min(y1, y2)
+        val right = max(x1, x2)
+        val bottom = max(y1, y2)
         val t = max(1, (thickness.toFloat() * min(abs(m.m00), abs(m.m11)) * guiScale).roundToInt())
 
         pose().pushMatrix()

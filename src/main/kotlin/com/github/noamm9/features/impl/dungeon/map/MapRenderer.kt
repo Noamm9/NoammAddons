@@ -19,7 +19,6 @@ import com.github.noamm9.utils.items.ItemUtils.skyblockId
 import com.github.noamm9.utils.location.LocationUtils
 import com.github.noamm9.utils.render.Render2D.drawBorder
 import com.github.noamm9.utils.render.Render2D.drawCenteredString
-import com.github.noamm9.utils.render.Render2D.drawPixelBorder
 import com.github.noamm9.utils.render.Render2D.drawPlayerHead
 import com.github.noamm9.utils.render.Render2D.drawRect
 import com.github.noamm9.utils.render.Render2D.drawTexture
@@ -70,7 +69,7 @@ object MapRenderer: HudElement() {
         val height = if (MapConfig.mapExtraInfo.value) 140f else 128f
 
         ctx.drawRect(0, 0, width, height, MapConfig.mapBackground.value)
-        ctx.drawPixelBorder(0, 0, width, height, MapConfig.mapBorderColor.value, MapConfig.mapBorderWidth.value)
+        ctx.drawBorder(0, 0, width, height, MapConfig.mapBorderColor.value, MapConfig.mapBorderWidth.value)
     }
 
     private fun renderExtraInfo(ctx: GuiGraphicsExtractor, example: Boolean) {
