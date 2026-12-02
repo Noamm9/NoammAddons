@@ -11,12 +11,14 @@ import com.github.noamm9.utils.*
 import com.github.noamm9.utils.ActionUtils.queue
 import com.github.noamm9.utils.ActionUtils.waitTicks
 import com.github.noamm9.utils.MathUtils.calcYawPitch
+import com.github.noamm9.utils.MathUtils.center
 import com.github.noamm9.utils.MathUtils.interpolateYaw
 import com.github.noamm9.utils.MathUtils.lerp
 import com.github.noamm9.utils.PlayerUtils.leapAction
 import com.github.noamm9.utils.PlayerUtils.rotate
 import com.github.noamm9.utils.dungeons.DungeonListener
 import com.github.noamm9.utils.dungeons.enums.DungeonClass
+import com.github.noamm9.utils.items.ItemUtils.skyblockId
 import com.github.noamm9.utils.location.LocationUtils
 import kotlinx.coroutines.*
 import net.minecraft.core.BlockPos
@@ -40,9 +42,19 @@ object AutoI4: Feature("Fully Automated I4") {
     private val swapOrder by DropdownSetting("Swap Order", 0, listOf("Rod First", "Mask First")).showIf { rodSetting.value && maskSetting.value }
     private val preferredLeapClass by DropdownSetting("Leap Priority", 0, leapPriorities.map { it.name }).showIf { leapSetting.value }
 
+    private val debuffSetting by ToggleSetting("Auto Debuff").withDescription("Storm dies > charge last breath and aim at goldor > prefire > swap to terminator and aim at the board. &eYou must be on the device when Storm dies.")
+    private val releaseTick by SliderSetting("Release Tick before Goldor", 5, 1, 20, 1, "t").withDescription("Prefire last breath this many ticks before to goldor start").showIf { debuffSetting.value }
+
     private const val GOLDER_START_MESSAGE = "[BOSS] Goldor: Who dares trespass into my domain?"
+    private const val STORM_DEATH_MESSAGE = "[BOSS] Storm: I should have known that I stood no chance."
+    private val lastBreathIds = setOf("LAST_BREATH", "STARRED_LAST_BREATH")
+    private val DEBUFF_AIM_POS = BlockPos(91, 117, 42).center
+    private val BOARD_CENTER = I4Helper.devBlocks[4].center
+    private const val GOLDOR_START_TICKS = 64
+    private const val LB_POOL_TICK = 14
 
     private val doneCoords = ConcurrentHashMap.newKeySet<BlockPos>()
+    private val debuffTimer = AtomicInteger(- 1)
     private val tickTimer = AtomicInteger(- 1)
     @Volatile private var melodyLeapTargetName: String? = null
     @Volatile private var hasChangedMask = false
@@ -62,7 +74,10 @@ object AutoI4: Feature("Fully Automated I4") {
                 melodyLeapTargetName = melody.name
             }
 
-            if (msg == GOLDER_START_MESSAGE) {
+            if (debuffSetting.value && msg == STORM_DEATH_MESSAGE) debuffTimer.set(0)
+            else if (msg == GOLDER_START_MESSAGE) {
+                resetDebuff()
+                holdTerm()
                 ThreadUtils.setTimeout(30_000L) { tickTimer.set(- 1) }
                 tickTimer.set(0)
             }
@@ -74,6 +89,45 @@ object AutoI4: Feature("Fully Automated I4") {
         }
 
         register<TickEvent.Server> {
+            if (debuffTimer.get() != - 1) {
+                if (! I4Helper.isOnDev() && debuffTimer.get() > 10) {
+                    ChatUtils.debug("i4", "debuff cancelled, not on the device")
+                    resetDebuff()
+                }
+                else {
+                    val release = GOLDOR_START_TICKS - releaseTick.value
+                    val t = debuffTimer.incrementAndGet()
+
+                    when (t) {
+                        LB_POOL_TICK -> {
+                            val slot = PlayerUtils.findHotbarSlot { it.skyblockId in lastBreathIds }
+
+                            if (slot == null) {
+                                ChatUtils.debug("i4", "no last breath in hotbar, debuff cancelled")
+                                resetDebuff()
+                            }
+                            else queue {
+                                PlayerUtils.swapToSlot(slot)
+                                mc.options.keyUse.isDown = true
+                                PlayerUtils.rotateSmoothly(DEBUFF_AIM_POS, rotationTime.value.toLong())
+                            }
+                        }
+
+                        release -> mc.options.keyUse.isDown = false
+                        release + 2 -> {
+                            if (player.isUsingItem) debuffTimer.decrementAndGet().also { return@register }
+                            queue {
+                                holdTerm()
+                                PlayerUtils.rotateSmoothly(BOARD_CENTER, rotationTime.value.toLong())
+                            }
+                        }
+                    }
+
+                    if (t in LB_POOL_TICK + 1 until release) mc.options.keyUse.isDown = true
+                    if (t > GOLDOR_START_TICKS + 10) resetDebuff()
+                }
+            }
+
             if (tickTimer.get() == - 1) return@register
             val timer = tickTimer.incrementAndGet()
             if (! I4Helper.isOnDev()) return@register
@@ -208,11 +262,13 @@ object AutoI4: Feature("Fully Automated I4") {
 
     private suspend fun shootAtBlock(pos: BlockPos) {
         if (! enabled) return
-        val (yaw, pitch) = calcYawPitch(when (pos) {
-            I4Helper.prediction -> I4Helper.predictionAim !!
-            I4Helper.target -> I4Helper.targetAim !!
-            else -> I4Helper.getTargetVector(pos, doneCoords)
-        })
+        val (yaw, pitch) = calcYawPitch(
+            when (pos) {
+                I4Helper.prediction -> I4Helper.predictionAim !!
+                I4Helper.target -> I4Helper.targetAim !!
+                else -> I4Helper.getTargetVector(pos, doneCoords)
+            }
+        )
 
         val block = suspend {
             waitTicks()
@@ -292,7 +348,10 @@ object AutoI4: Feature("Fully Automated I4") {
         queue(4, false, ::saveLeap)
     }
 
-    fun reset() {
+    private fun holdTerm() = PlayerUtils.findHotbarSlot { it.skyblockId == "TERMINATOR" }?.let(PlayerUtils::swapToSlot)
+    private fun resetDebuff() = run { if (debuffTimer.getAndSet(- 1) in LB_POOL_TICK .. GOLDOR_START_TICKS - releaseTick.value) mc.options.keyUse.isDown = false }
+
+    private fun reset() {
         tickTimer.set(- 1)
         doneCoords.clear()
         hasChangedMask = false
@@ -304,6 +363,7 @@ object AutoI4: Feature("Fully Automated I4") {
         lastAttemptTime.set(0)
         watchdogJob?.cancel()
         watchdogJob = null
+        resetDebuff()
     }
 }
 //#endif
