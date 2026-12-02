@@ -43,15 +43,24 @@ object Etherwarp: Feature("Etherwarp overlay and sound."), IFeatureWindow {
     private val swingHandToggle by ToggleSetting("Swing Hand", true).showIf { leftClick.value }
     private val autoSneak by ToggleSetting("Auto Sneak", false).showIf { leftClick.value }
     private val autoSneakDelay by SliderSetting("Auto Sneak Delay", 50, 50, 150, 1).showIf { leftClick.value && autoSneak.value }
+    private val overlayWhileHolding by ToggleSetting("Show Overlay While Holding").withDescription("Shows the etherwarp overlay without sneaking while holding an etherwarp item").showIf { leftClick.value && autoSneak.value && overlay.value }
     //#endif
+
+    private fun showOverlayWithoutSneaking(): Boolean {
+        //#if CHEAT
+        return leftClick.value && autoSneak.value && overlayWhileHolding.value
+        //#else
+        //!return false
+        //#endif
+    }
 
     override fun init() {
         register<RenderWorldEvent> {
             if (! overlay.value) return@register
             val heldItem = player.mainHandItem.takeUnless { it.isEmpty } ?: return@register
-            if (! mc.options.keyShift.isDown && heldItem.skyblockId != "ETHERWARP_CONDUIT") return@register
+            if (! mc.options.keyShift.isDown && heldItem.skyblockId != "ETHERWARP_CONDUIT" && ! showOverlayWithoutSneaking()) return@register
             val distance = EtherwarpHelper.getEtherwarpDistance(heldItem) ?: return@register
-            val (valid, pos) = EtherwarpHelper.getEtherPos(player.position(), player.lookAngle, distance)
+            val (valid, pos) = EtherwarpHelper.getEtherPos(player.position(), player.lookAngle, distance, forceSneak = showOverlayWithoutSneaking())
             if (! valid && ! showFail.value) return@register
             pos ?: return@register
 
@@ -112,11 +121,13 @@ object Etherwarp: Feature("Etherwarp overlay and sound."), IFeatureWindow {
             if (event.action != InputConstants.PRESS) return@register
             if (mc.gui.screen() != null) return@register
             if (! mc.options.keyShift.isDown && ! autoSneak.value) return@register
-            if (EtherwarpHelper.getEtherwarpDistance(player.mainHandItem) == null) return@register
+            val distance = EtherwarpHelper.getEtherwarpDistance(player.mainHandItem) ?: return@register
+            val shouldAutoSneak = ! player.isCrouching && autoSneak.value
+            if (shouldAutoSneak && ! EtherwarpHelper.getEtherPos(player.position(), player.lookAngle, distance, forceSneak = true).succeeded) return@register
 
             event.isCanceled = true
 
-            if (! player.isCrouching && autoSneak.value) scope.launch {
+            if (shouldAutoSneak) scope.launch {
                 val wait = autoSneakDelay.value.toLong() / 2
                 PlayerUtils.toggleSneak(true)
                 delay(wait)
