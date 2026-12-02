@@ -42,7 +42,7 @@ object AutoI4: Feature("Fully Automated I4") {
     private val swapOrder by DropdownSetting("Swap Order", 0, listOf("Rod First", "Mask First")).showIf { rodSetting.value && maskSetting.value }
     private val preferredLeapClass by DropdownSetting("Leap Priority", 0, leapPriorities.map { it.name }).showIf { leapSetting.value }
 
-    private val debuffSetting by ToggleSetting("Auto Debuff", true).withDescription("Storm dies > charge last breath and aim at goldor > prefire > swap to terminator and aim at the board. &eYou must be on the device when Storm dies.")
+    private val debuffSetting by ToggleSetting("Auto Debuff").withDescription("Storm dies > charge last breath and aim at goldor > prefire > swap to terminator and aim at the board. &eYou must be on the device when Storm dies.")
     private val releaseTick by SliderSetting("Release Tick before Goldor", 5, 1, 20, 1, "t").withDescription("Prefire last breath this many ticks before to goldor start").showIf { debuffSetting.value }
 
     private const val GOLDER_START_MESSAGE = "[BOSS] Goldor: Who dares trespass into my domain?"
