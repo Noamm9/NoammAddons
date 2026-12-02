@@ -128,6 +128,19 @@ object Etherwarp: Feature("Etherwarp overlay and sound."), IFeatureWindow {
             if (! mc.options.keyShift.isDown && ! autoSneak.value) return@register
             if (EtherwarpHelper.getEtherwarpDistance(player.mainHandItem) == null) return@register
 
+            val distance = EtherwarpHelper.getEtherwarpDistance(player.mainHandItem) ?: return@register
+
+            // skip auto sneak if the etherwarp would fail
+            if (! player.isCrouching && autoSneak.value) {
+                val (valid, _) = EtherwarpHelper.getEtherPos(
+                    player.position(),
+                    player.lookAngle,
+                    distance,
+                    assumeSneaking = true
+                )
+                if (! valid) return@register
+            }
+
             event.isCanceled = true
 
             if (! player.isCrouching && autoSneak.value) scope.launch {
