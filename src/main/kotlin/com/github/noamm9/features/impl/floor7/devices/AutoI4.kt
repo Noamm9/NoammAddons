@@ -11,12 +11,14 @@ import com.github.noamm9.utils.*
 import com.github.noamm9.utils.ActionUtils.queue
 import com.github.noamm9.utils.ActionUtils.waitTicks
 import com.github.noamm9.utils.MathUtils.calcYawPitch
+import com.github.noamm9.utils.MathUtils.center
 import com.github.noamm9.utils.MathUtils.interpolateYaw
 import com.github.noamm9.utils.MathUtils.lerp
 import com.github.noamm9.utils.PlayerUtils.leapAction
 import com.github.noamm9.utils.PlayerUtils.rotate
 import com.github.noamm9.utils.dungeons.DungeonListener
 import com.github.noamm9.utils.dungeons.enums.DungeonClass
+import com.github.noamm9.utils.items.ItemUtils.skyblockId
 import com.github.noamm9.utils.location.LocationUtils
 import kotlinx.coroutines.*
 import net.minecraft.core.BlockPos
@@ -26,8 +28,6 @@ import java.util.concurrent.*
 import java.util.concurrent.atomic.*
 import kotlin.math.abs
 import kotlin.math.min
-import com.github.noamm9.utils.items.ItemUtils.skyblockId
-import net.minecraft.world.phys.Vec3
 
 object AutoI4: Feature("Fully Automated I4") {
     private val rotationTime by SliderSetting("Rotation Time", 170, 0, 250, 1).withDescription("Time (ms) to interpolate rotations when aiming at dev block targets. &eSet to 0 to disable the auto rotation.").section("Shooting")
@@ -42,21 +42,19 @@ object AutoI4: Feature("Fully Automated I4") {
     private val swapOrder by DropdownSetting("Swap Order", 0, listOf("Rod First", "Mask First")).showIf { rodSetting.value && maskSetting.value }
     private val preferredLeapClass by DropdownSetting("Leap Priority", 0, leapPriorities.map { it.name }).showIf { leapSetting.value }
 
-    private val debuffSetting by ToggleSetting("Debuff", true).withDescription("Storm dies > charge last breath and aim at goldor > prefire > equip terminator and aim at the board. &eYou must be on the device when Storm dies.").section("Debuff")
-    // TODO: testing range, make these sane later
-    private val debuffRotationTime by SliderSetting("Debuff Rotation Time", 100, 10, 1000, 10).withDescription("Time (ms) to interpolate rotations between goldor spawnpoint and board. Randomized by 15%").showIf { debuffSetting.value }
-    // TODO: the range here is more than it should be for now, for prototype testing
-    // change this to sane range later
-    private val releaseTick by SliderSetting("Release Tick before Goldor", 5, 1, 50, 1).withDescription("Prefire last breath this many ticks prior to goldor start").showIf { debuffSetting.value }
-    // TODO: make these staic floats (string for now) (for prototype testing)
-    private val debuffAimX by TextInputSetting("Debuff Aim X", "80.5").showIf { debuffSetting.value }
-    private val debuffAimY by TextInputSetting("Debuff Aim Y", "115.5").showIf { debuffSetting.value }
-    private val debuffAimZ by TextInputSetting("Debuff Aim Z", "40.5").showIf { debuffSetting.value }
+    private val debuffSetting by ToggleSetting("Auto Debuff", true).withDescription("Storm dies > charge last breath and aim at goldor > prefire > swap to terminator and aim at the board. &eYou must be on the device when Storm dies.")
+    private val releaseTick by SliderSetting("Release Tick before Goldor", 5, 1, 20, 1, "t").withDescription("Prefire last breath this many ticks before to goldor start").showIf { debuffSetting.value }
 
     private const val GOLDER_START_MESSAGE = "[BOSS] Goldor: Who dares trespass into my domain?"
     private const val STORM_DEATH_MESSAGE = "[BOSS] Storm: I should have known that I stood no chance."
+    private val lastBreathIds = setOf("LAST_BREATH", "STARRED_LAST_BREATH")
+    private val DEBUFF_AIM_POS = BlockPos(91, 117, 42).center
+    private val BOARD_CENTER = I4Helper.devBlocks[4].center
+    private const val GOLDOR_START_TICKS = 64
+    private const val LB_POOL_TICK = 14
 
     private val doneCoords = ConcurrentHashMap.newKeySet<BlockPos>()
+    private val debuffTimer = AtomicInteger(- 1)
     private val tickTimer = AtomicInteger(- 1)
     @Volatile private var melodyLeapTargetName: String? = null
     @Volatile private var hasChangedMask = false
@@ -68,12 +66,6 @@ object AutoI4: Feature("Fully Automated I4") {
     private val lastAttemptTime = AtomicLong(0L)
     @Volatile private var watchdogJob: Job? = null
 
-    private val debuffTimer = AtomicInteger(- 1)
-    private val lastBreathIds = setOf("LAST_BREATH", "STARRED_LAST_BREATH")
-    private val BOARD_CENTER = Vec3(66.5, 129.0, 50.0)
-    private const val LB_DRAWING_TICK_GAP = 4
-    private const val TICKS_TO_GOLDOR = 64
-
     override fun init() {
         register<ChatMessageEvent> {
             if (! LocationUtils.inBoss || LocationUtils.dungeonFloorNumber != 7) return@register
@@ -82,15 +74,10 @@ object AutoI4: Feature("Fully Automated I4") {
                 melodyLeapTargetName = melody.name
             }
 
-            if (msg == STORM_DEATH_MESSAGE) {
-                if (debuffSetting.value) debuffTimer.set(0)
-            }
+            if (debuffSetting.value && msg == STORM_DEATH_MESSAGE) debuffTimer.set(0)
             else if (msg == GOLDER_START_MESSAGE) {
-                // no matter what debuff is doing, once goldor starts, debuff is completely shut-off by resetDebuff here
-                // potential edge case if because of lag or something debuff doesn't rotate back to board center
-                // and doesn't equip terminator, idk how autoi4 handles the rotating part
-                // later maybe give up on debuffing if too less ticks to work with and just rotate to board and equip term
                 resetDebuff()
+                holdTerm()
                 ThreadUtils.setTimeout(30_000L) { tickTimer.set(- 1) }
                 tickTimer.set(0)
             }
@@ -102,61 +89,42 @@ object AutoI4: Feature("Fully Automated I4") {
         }
 
         register<TickEvent.Server> {
-            // holy nesting, perhaps attempt to clean this up a little
             if (debuffTimer.get() != - 1) {
-                if (! I4Helper.isOnDev()) {
-                    // hardcoded failure if player isn't uh on dev prior to storm's death message
-                    // later make this instead check if theres enough ticks to charge and shoot lb at goldor
+                if (! I4Helper.isOnDev() && debuffTimer.get() > 10) {
                     ChatUtils.debug("i4", "debuff cancelled, not on the device")
                     resetDebuff()
                 }
                 else {
+                    val release = GOLDOR_START_TICKS - releaseTick.value
                     val t = debuffTimer.incrementAndGet()
-                    val release = TICKS_TO_GOLDOR - releaseTick.value.toInt()
 
                     when (t) {
-                        // after storm's death, equip last breath, hold rmb, aim at the spawnpoint
-                        LB_DRAWING_TICK_GAP -> {
+                        LB_POOL_TICK -> {
                             val slot = PlayerUtils.findHotbarSlot { it.skyblockId in lastBreathIds }
-                            val aim = listOf(debuffAimX.value, debuffAimY.value, debuffAimZ.value).map { it.trim().toDoubleOrNull() }
 
                             if (slot == null) {
                                 ChatUtils.debug("i4", "no last breath in hotbar, debuff cancelled")
-                                debuffTimer.set(- 1)
+                                resetDebuff()
                             }
-                            else if (aim.any { it == null }) {
-                                ChatUtils.debug("i4", "invalid debuff aim coords, debuff cancelled")
-                                debuffTimer.set(- 1)
-                            }
-                            else {
-                                player.inventory.selectedSlot = slot
+                            else queue {
+                                PlayerUtils.swapToSlot(slot)
                                 mc.options.keyUse.isDown = true
-                                val target = Vec3(aim[0] !!, aim[1] !!, aim[2] !!)
-                                scope.launch { PlayerUtils.rotateSmoothly(target, randomDebugRotationTime()) }
+                                PlayerUtils.rotateSmoothly(DEBUFF_AIM_POS, rotationTime.value.toLong())
                             }
                         }
 
-                        // release the bow before goldor spawns
                         release -> mc.options.keyUse.isDown = false
-
-                        // wait a little, then terminator + board
                         release + 2 -> {
-                            // edgecase for lag, schedule term + board after releasing last breath
-                            // this could become a endless loop maybe ? retry limit ?
-                            if (player.isUsingItem) { debuffTimer.decrementAndGet(); return@register }
-                            val slot = PlayerUtils.findHotbarSlot { it.skyblockId == "TERMINATOR" }
-                            if (slot == null) ChatUtils.debug("i4", "no terminator in hotbar")
-                            else player.inventory.selectedSlot = slot
-                            // edge cases with autoi4 ? this will take a while to rotate, so maybe keep debuffRotationTime low
-                            // also this isn't dependent on uh resetDebuff, so regardless of the method call this will keep rotating i believe
-                            scope.launch { PlayerUtils.rotateSmoothly(BOARD_CENTER, randomDebugRotationTime()) }
+                            if (player.isUsingItem) debuffTimer.decrementAndGet().also { return@register }
+                            queue {
+                                holdTerm()
+                                PlayerUtils.rotateSmoothly(BOARD_CENTER, rotationTime.value.toLong())
+                            }
                         }
                     }
 
-                    // keep holding rmb until release
-                    if (t in LB_DRAWING_TICK_GAP + 1 until release) mc.options.keyUse.isDown = true
-                    // safety, goldor's message never came
-                    if (t > 100) resetDebuff()
+                    if (t in LB_POOL_TICK + 1 until release) mc.options.keyUse.isDown = true
+                    if (t > GOLDOR_START_TICKS + 10) resetDebuff()
                 }
             }
 
@@ -264,7 +232,6 @@ object AutoI4: Feature("Fully Automated I4") {
     override fun onDisable() {
         super.onDisable()
         reset()
-        resetDebuff()
     }
 
     private fun checkStall() {
@@ -295,11 +262,13 @@ object AutoI4: Feature("Fully Automated I4") {
 
     private suspend fun shootAtBlock(pos: BlockPos) {
         if (! enabled) return
-        val (yaw, pitch) = calcYawPitch(when (pos) {
-            I4Helper.prediction -> I4Helper.predictionAim !!
-            I4Helper.target -> I4Helper.targetAim !!
-            else -> I4Helper.getTargetVector(pos, doneCoords)
-        })
+        val (yaw, pitch) = calcYawPitch(
+            when (pos) {
+                I4Helper.prediction -> I4Helper.predictionAim !!
+                I4Helper.target -> I4Helper.targetAim !!
+                else -> I4Helper.getTargetVector(pos, doneCoords)
+            }
+        )
 
         val block = suspend {
             waitTicks()
@@ -379,15 +348,10 @@ object AutoI4: Feature("Fully Automated I4") {
         queue(4, false, ::saveLeap)
     }
 
-    private fun randomDebugRotationTime() = (debuffRotationTime.value.toDouble() * (0.85 + Math.random() * 0.3)).toLong()
+    private fun holdTerm() = PlayerUtils.findHotbarSlot { it.skyblockId == "TERMINATOR" }?.let(PlayerUtils::swapToSlot)
+    private fun resetDebuff() = run { if (debuffTimer.getAndSet(- 1) in LB_POOL_TICK .. GOLDOR_START_TICKS - releaseTick.value) mc.options.keyUse.isDown = false }
 
-    private fun resetDebuff() {
-        val t = debuffTimer.getAndSet(- 1)
-        // only let go of rmb if it was in the tick period where the mod attempts to hold it
-        if (t in LB_DRAWING_TICK_GAP .. TICKS_TO_GOLDOR - releaseTick.value.toInt()) mc.options.keyUse.isDown = false
-    }
-
-    fun reset() {
+    private fun reset() {
         tickTimer.set(- 1)
         doneCoords.clear()
         hasChangedMask = false
@@ -399,6 +363,7 @@ object AutoI4: Feature("Fully Automated I4") {
         lastAttemptTime.set(0)
         watchdogJob?.cancel()
         watchdogJob = null
+        resetDebuff()
     }
 }
 //#endif
