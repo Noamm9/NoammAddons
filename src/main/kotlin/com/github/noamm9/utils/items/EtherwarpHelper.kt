@@ -6,6 +6,7 @@ import com.github.noamm9.utils.equalsOneOf
 import com.github.noamm9.utils.items.ItemUtils.customData
 import com.github.noamm9.utils.items.ItemUtils.skyblockId
 import net.minecraft.core.*
+import net.minecraft.world.entity.Pose
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.*
 import net.minecraft.world.level.block.piston.PistonHeadBlock
@@ -17,9 +18,6 @@ import kotlin.jvm.optionals.getOrDefault
 import kotlin.math.*
 
 object EtherwarpHelper {
-    private const val EYE_HEIGHT = 1.62
-    private const val SNEAK_OFFSET = 0.35
-
     data class EtherPos(val succeeded: Boolean, val pos: BlockPos?) {
         val vec = pos?.let(::Vec3)
 
@@ -40,8 +38,8 @@ object EtherwarpHelper {
 
     fun getEtherPos(pos: Vec3, lookVec: Vec3, distance: Double, forceSneak: Boolean = false): EtherPos {
         val player = mc.player ?: return EtherPos.NONE
-        val sneaking = forceSneak || player.isCrouching
-        val startPos = getZeroPingCameraPos(pos).add(y = EYE_HEIGHT - if (sneaking) SNEAK_OFFSET else 0.0)
+        val eyeHeight = if (forceSneak && player.pose == Pose.STANDING) player.getEyeHeight(Pose.CROUCHING) else player.eyeHeight
+        val startPos = getZeroPingCameraPos(pos).add(y = eyeHeight)
         val endPos = startPos.add(lookVec.scale(distance))
         return traverseVoxels(startPos, endPos)
     }
