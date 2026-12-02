@@ -165,10 +165,10 @@ object PlayerUtils: ISelfInit, Shortcuts {
         while (awaiting4EQ.isNotEmpty()) delay(50)
     }
 
-    fun swapToSlot(slot: Int) {
+    fun swapToSlot(slot: Int, debug: Boolean = true) {
         if (! Inventory.isHotbarSlot(slot)) return
         if (player.inventory.selectedSlot == slot) return
-        modMessage("swapped to hotbar Slot $slot (${player.inventory.getSlot(slot)?.get()?.hoverName?.formattedText}&r)")
+        if (debug) modMessage("swapped to hotbar Slot $slot (${player.inventory.getSlot(slot)?.get()?.hoverName?.formattedText}&r)")
         player.inventory.selectedSlot = slot
     }
 
