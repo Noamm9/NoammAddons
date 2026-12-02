@@ -87,6 +87,31 @@ object Render2D: ISelfInit {
         drawRect(x + width - thickness, y + thickness, thickness, height - thickness * 2, color)
     }
 
+    // At fractional HUD scales/positions each side of drawBorder rounds to a different pixel count,
+    // so snap the edges to screen pixels to keep all four sides equally thick.
+    fun GuiGraphicsExtractor.drawPixelBorder(x: Number, y: Number, width: Number, height: Number, color: Color = Color.WHITE, thickness: Number = 1) {
+        val m = pose()
+        if (m.m01 != 0f || m.m10 != 0f) return drawBorder(x, y, width, height, color, thickness)
+
+        val guiScale = mc.window.guiScale.toFloat()
+        val fx = x.toFloat()
+        val fy = y.toFloat()
+        val left = ((m.m00 * fx + m.m20) * guiScale).roundToInt()
+        val top = ((m.m11 * fy + m.m21) * guiScale).roundToInt()
+        val right = ((m.m00 * (fx + width.toFloat()) + m.m20) * guiScale).roundToInt()
+        val bottom = ((m.m11 * (fy + height.toFloat()) + m.m21) * guiScale).roundToInt()
+        val t = max(1, (thickness.toFloat() * min(abs(m.m00), abs(m.m11)) * guiScale).roundToInt())
+
+        pose().pushMatrix()
+        pose().identity()
+        pose().scale(1f / guiScale)
+        fill(left, top, right, top + t, color.rgb)
+        fill(left, bottom - t, right, bottom, color.rgb)
+        fill(left, top + t, left + t, bottom - t, color.rgb)
+        fill(right - t, top + t, right, bottom - t, color.rgb)
+        pose().popMatrix()
+    }
+
     fun GuiGraphicsExtractor.drawLine(x1: Number, y1: Number, x2: Number, y2: Number, color: Color, thickness: Number = 1) {
         val fx1 = x1.toFloat()
         val fy1 = y1.toFloat()
