@@ -3,12 +3,14 @@ package com.github.noamm9.utils.dungeons
 import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.features.impl.dungeon.ScoreCalculator
 import com.github.noamm9.init.NetworkLoop.electionData
+import com.github.noamm9.utils.MathUtils.aabb
 import com.github.noamm9.utils.equalsOneOf
 import com.github.noamm9.utils.network.data.ElectionData
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.SkullBlock
 import net.minecraft.world.level.block.entity.SkullBlockEntity
+import net.minecraft.world.phys.AABB
 
 object DungeonUtils {
     val FLOOR_NAMES = listOf("ENTRANCE", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN")
@@ -43,4 +45,12 @@ object DungeonUtils {
         "Treasure Talisman", "Revive Stone", "Architect's First Draft",
         "Secret Dye", "Candycomb"
     )
+
+    val p3Gates = mapOf(
+        1 to Gate(BlockPos(103, 134, 123), aabb(95, 114, 122, 106, 134, 124)),
+        2 to Gate(BlockPos(17, 134, 135), aabb(18, 114, 127, 19, 134, 138)),
+        3 to Gate(BlockPos(5, 134, 49), aabb(14, 114, 51, 1, 134, 49))
+    )
+
+    class Gate(val pos: BlockPos, val box: AABB)
 }
