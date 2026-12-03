@@ -16,7 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 
 object MaxorsCrystals: Feature("Utilities for F7 Maxor's Crystals") {
     private val spawnTimer by ToggleSetting("Spawn Timer").withDescription("Shows on screen a Tick Timer on screen for when the crystals with respawn")
-    private val placeTimer by ToggleSetting("Place Timer").withDescription("Sends in chat the time took to place the crystal after picking it up")
+    private val placeTimer by ToggleSetting("Place Timer").withDescription("Sends in chat the time it took to place the crystal after picking it up")
     private val placeAlert by ToggleSetting("Place Alert").withDescription("Shows on screen when you have a Energy Crystal in your hotbar that you didn't place")
 
     private val pickupRegex = Regex("^(\\w+) picked up an Energy Crystal!")
