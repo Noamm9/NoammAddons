@@ -50,7 +50,7 @@ object TerminalSolver: Feature("Renders solutions for Floor 7 terminals."), ICus
 
     private val soundsEnabled by ToggleSetting("Terminal Sounds", true).section("Sounds")
     private val clickSound = createSoundSettings("Click Sound", SoundEvents.NOTE_BLOCK_PLING.value(), "ClickSound") { soundsEnabled.value }
-    private val complitionSound = createSoundSettings("Completion Sound", SoundEvents.NOTE_BLOCK_HARP.value()) { soundsEnabled.value }
+    private val completionSound = createSoundSettings("Completion Sound", SoundEvents.NOTE_BLOCK_HARP.value()) { soundsEnabled.value }
 
     private val scale by SliderSetting("Custom Menu's Scale", 1f, 0.1f, 2f, 0.01f).section("Settings")
     private val slotGap by SliderSetting("Slot Gap", 0f, 0f, 8f, 0.5f, "px")
@@ -256,7 +256,7 @@ object TerminalSolver: Feature("Renders solutions for Floor 7 terminals."), ICus
     }
 
     fun playCompSound() {
-        if (soundsEnabled.value) complitionSound.invoke()
+        if (soundsEnabled.value) completionSound.invoke()
     }
 
     fun Terminal.hoveredClick(): TerminalClick? {
