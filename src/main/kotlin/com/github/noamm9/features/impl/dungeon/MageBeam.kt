@@ -79,10 +79,10 @@ object MageBeam: Feature("Renders a fully custom, animated beam whenever a mage 
         }
 
         companion object {
-            const val pointSpace = 0.5 // avg distance between 2 particals
+            const val pointSpace = 0.5 // avg distance between 2 particles
 
             fun onPoint(point: Vec3, tick: Long, beam: Beam?) {
-                if (beams.any { point in it.points }) return // hypixel sends the same beam twise, thx hypixel
+                if (beams.any { point in it.points }) return // hypixel sends the same beam twice, thx hypixel
 
                 if (beam != null && tick - beam.updateTick <= 1 && beam.inLine(point)) {
                     beam.points.add(point)

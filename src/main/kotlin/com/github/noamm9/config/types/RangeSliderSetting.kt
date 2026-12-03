@@ -47,6 +47,6 @@ class RangeSliderSetting<T: Number>(
     fun random(): Int = if (start == end) start.toInt() else MathUtils.gaussianRandom(start.toInt(), end.toInt())
 
     fun snapToStep(rawDouble: Double) = scale.snapToStep(rawDouble)
-    fun stringfy(v: T) = scale.stringfy(v)
+    fun stringify(v: T) = scale.stringify(v)
     fun getPercent(valueIn: T) = scale.getPercent(valueIn)
 }

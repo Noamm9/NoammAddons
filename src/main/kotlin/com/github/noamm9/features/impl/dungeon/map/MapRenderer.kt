@@ -199,7 +199,7 @@ object MapRenderer: HudElement() {
 
         rooms.forEach { unq ->
             if (unq.data.isUnknown()) return@forEach
-            if (MapConfig.hideBloodroomOvelay.value && unq.data.type == RoomType.BLOOD) return@forEach
+            if (MapConfig.hideBloodroomOverlay.value && unq.data.type == RoomType.BLOOD) return@forEach
             val unopenedTile = unq.tiles.find { ! it.isSeparator && it.state == RoomState.UNOPENED }
             val roomTile = unq.mainRoom
 

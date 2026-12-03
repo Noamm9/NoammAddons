@@ -101,7 +101,7 @@ object SpecialColumn: ISelfInit {
             else -> listOf(CHAMPION, TRAP)
         }
 
-        // miniboss is generated firstb so if the special column has puzzles + 1 rooms the 1x1 on the map is the miniboss
+        // miniboss is generated first so if the special column has puzzles + 1 rooms the 1x1 on the map is the miniboss
         if (columnRooms == puzzleCount + 1) return listOf(CHAMPION)
         if (openedTrap && openedChampion) return listOf(PUZZLE)
 

@@ -44,7 +44,7 @@ class SliderWidget<T: Number>(config: SliderSetting<T>): Widget<T>(config) {
         Style.drawHoverBar(ctx, x, y, 20f, hoverAnim.value)
         Style.drawNudgedText(ctx, name, x + 8f, y + 2f, hoverAnim.value)
 
-        val valStr = if (isTyping) inputBuffer else cfg.stringfy(value) + cfg.suffix
+        val valStr = if (isTyping) inputBuffer else cfg.stringify(value) + cfg.suffix
         if (isTyping) inputHandler?.apply {
             width = (valStr.width() + 8f).coerceAtMost(this@SliderWidget.width - 16f)
             x = this@SliderWidget.x + this@SliderWidget.width - width - 4f
@@ -66,11 +66,11 @@ class SliderWidget<T: Number>(config: SliderSetting<T>): Widget<T>(config) {
         if (isTyping && inputHandler?.mouseClicked(mouseX.toFloat(), mouseY.toFloat(), event) == true) return true
 
         if (button == InputConstants.MOUSE_BUTTON_LEFT && mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height) {
-            val valStrWidth = cfg.stringfy(value).width()
+            val valStrWidth = cfg.stringify(value).width()
             val textX = x + width - valStrWidth - 8f
 
             if (mouseX >= textX && mouseY <= y + 12f) {
-                inputBuffer = cfg.stringfy(value)
+                inputBuffer = cfg.stringify(value)
                 inputHandler = TextInputHandler({ inputBuffer }, { inputBuffer = it }).apply {
                     inputFilter = { text -> text.filter { it.isDigit() || it == '.' || it == '-' } }
                     listening = true
