@@ -22,10 +22,8 @@ object RubixTerminal: Terminal() {
         Items.STAINED_GLASS_PANE.blue(),
     )
 
-    private val allowedSlots = listOf(12, 13, 14, 21, 22, 23, 30, 31, 32)
-
     override fun onSlotUpdate(items: Map<Int, ItemStack>, title: String, updatedSlot: Int, updatedItem: ItemStack): Boolean {
-        val panes = items.filter { it.key in allowedSlots && it.value.item in rubixOrder }
+        val panes = items.filter { it.key in gridSlots && it.value.item in rubixOrder }
         val costs = IntArray(5) { 0 }
         for (i in 0 until 5) {
             panes.forEach { (_, itemStack) ->
@@ -50,8 +48,6 @@ object RubixTerminal: Terminal() {
 
         return true
     }
-
-    override fun isValidLayout(items: Map<Int, ItemStack>) = super.isValidLayout(items) && items.none { it.key !in allowedSlots && it.value.item in rubixOrder }
 
     override fun remainingClicks() = solution.sumOf { abs(it.btn) }
 

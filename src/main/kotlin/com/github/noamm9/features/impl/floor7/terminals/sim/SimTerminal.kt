@@ -11,11 +11,7 @@ sealed class SimTerminal(val terminal: Terminal) {
 
     val name get() = terminal.displayName.replace(" ", "").lowercase()
 
-    protected val gridSlots by lazy {
-        val (width, height) = terminal.gridSize
-        val startCol = (9 - width) / 2
-        (0 until height).flatMap { row -> (0 until width).map { col -> (row + 1) * 9 + startCol + col } }
-    }
+    protected val gridSlots get() = terminal.gridSlots
 
     fun generate() {
         items.clear()

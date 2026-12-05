@@ -2,6 +2,7 @@ package com.github.noamm9.features.impl.floor7.terminals.impl
 
 import com.github.noamm9.features.impl.floor7.terminals.TerminalClick
 import com.github.noamm9.features.impl.floor7.terminals.TerminalSolver
+import com.github.noamm9.utils.items.ItemUtils.hasModelOverride
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -32,6 +33,8 @@ object MelodyTerminal: Terminal() {
 
         return true
     }
+
+    override fun isValidLayout(items: Map<Int, ItemStack>) = items.values.none { it.hasModelOverride() }
 
     override fun getClickForSlot(slot: Int) = claySlots.getOrNull(slot)?.let(::TerminalClick)
 

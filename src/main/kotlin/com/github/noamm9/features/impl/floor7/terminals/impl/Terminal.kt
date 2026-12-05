@@ -5,6 +5,7 @@ import com.github.noamm9.features.impl.floor7.terminals.TerminalSolver
 import com.github.noamm9.utils.items.ItemUtils.hasModelOverride
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import java.awt.Color
 import kotlin.reflect.KMutableProperty0
 
@@ -16,6 +17,12 @@ sealed class Terminal {
 
     abstract val displayName: String
     open val trackProgress = true
+
+    val gridSlots by lazy {
+        val (width, height) = gridSize
+        val startCol = (9 - width) / 2
+        (0 until height).flatMap { row -> (0 until width).map { col -> (row + 1) * 9 + startCol + col } }
+    }
 
     val solution = mutableListOf<TerminalClick>()
     private var totalClicks = - 1
@@ -31,8 +38,10 @@ sealed class Terminal {
         return true
     }
 
-    // a model override makes a stack render as a different item than the one the solver reads
-    open fun isValidLayout(items: Map<Int, ItemStack>) = items.values.none { it.hasModelOverride() }
+    // anything but background panes outside the grid, or a model override (renders as a different item than the solver reads)
+    open fun isValidLayout(items: Map<Int, ItemStack>) = items.none { (slot, stack) ->
+        stack.hasModelOverride() || (slot !in gridSlots && ! stack.isEmpty && ! stack.`is`(Items.STAINED_GLASS_PANE.black()))
+    }
 
     open fun getClickForSlot(slot: Int) = solution.find { it.slotId == slot }
 
