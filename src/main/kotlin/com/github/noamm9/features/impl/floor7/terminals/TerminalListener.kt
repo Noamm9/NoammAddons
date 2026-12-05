@@ -3,7 +3,8 @@ package com.github.noamm9.features.impl.floor7.terminals
 import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.event.EventBus
 import com.github.noamm9.event.impl.*
-import com.github.noamm9.features.impl.floor7.terminals.impl.*
+import com.github.noamm9.features.impl.floor7.terminals.impl.MelodyTerminal
+import com.github.noamm9.features.impl.floor7.terminals.impl.Terminal
 import com.github.noamm9.init.types.ISelfInit
 import com.github.noamm9.ui.notification.NotificationManager
 import com.github.noamm9.utils.ChatUtils
@@ -66,8 +67,10 @@ object TerminalListener: ISelfInit {
                     val container = mc.player?.containerMenu ?: return@register
                     val handler = currentHandler ?: return@register
                     if (packet.slot !in 0 until handler.slotCount) return@register
+                    // the server handles clicks in order, so pending clicks sent before the confirmed one were dropped
+                    val confirmed = clickedSlots.indexOfFirst { it.slotId == packet.slot }
+                    if (confirmed != - 1) clickedSlots.subList(0, confirmed + 1).clear()
                     if (packet.item.`is`(Items.STAINED_GLASS_PANE.black())) return@register
-                    if (handler is RubixTerminal) return@register
 
                     handler.sync(container, packet.slot, packet.item)
                     if (! handler.isValidLayout(currentItems)) return@register onUnknownLayout(handler)

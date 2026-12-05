@@ -6,7 +6,6 @@ import com.github.noamm9.event.impl.TerminalEvent
 import com.github.noamm9.features.impl.floor7.terminals.TerminalClick
 import com.github.noamm9.features.impl.floor7.terminals.TerminalSolver
 import com.github.noamm9.features.impl.floor7.terminals.impl.MelodyTerminal
-import com.github.noamm9.features.impl.floor7.terminals.impl.RubixTerminal
 import com.github.noamm9.utils.*
 import com.github.noamm9.utils.NumbersUtils.toFixed
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
@@ -89,12 +88,13 @@ class TerminalSimScreen(private val sim: SimTerminal): Screen(Component.literal(
 
         ThreadUtils.scheduledTask(1) {
             if (mc.gui.screen() !== this) return@scheduledTask
+            clickedSlots.remove(click)
             sync(sim.click(click))
         }
     }
 
     private fun sync(changedSlots: List<Int>) {
-        if (terminal !is RubixTerminal) for (slot in changedSlots) {
+        for (slot in changedSlots) {
             terminal.solve(sim.items, sim.title, slot, sim.items[slot] ?: ItemStack.EMPTY)
             if (terminal !is MelodyTerminal) clickedSlots.forEach(terminal::predict)
         }
