@@ -16,7 +16,7 @@ public abstract class MixinScreen {
         if (EventBus.post(new ScreenEvent.PreRender((Screen) (Object) this, graphics, mouseX, mouseY))) ci.cancel();
     }
 
-    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("TAIL"))
+    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements(IIF)V"))
     private void onRenderPost(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
         EventBus.post(new ScreenEvent.PostRender((Screen) (Object) this, graphics, mouseX, mouseY));
     }
