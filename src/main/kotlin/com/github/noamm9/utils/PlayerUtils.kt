@@ -180,15 +180,27 @@ object PlayerUtils: ISelfInit, Shortcuts {
             it.skyblockId == "SPIRIT_LEAP"
         } ?: return modMessage("&cNo leap found in hotbar!")
 
+        ChatUtils.debug("i4", "leapAction: target=${leapTarget.name} (${leapTarget.clazz}), leap slot=$leapIndex, inLeapMenu=$inLeapMenu")
+
         if (! inLeapMenu) {
             if (player.inventory.selectedSlot != leapIndex) {
                 swapToSlot(leapIndex)
                 waitTicks(2)
             }
-            rightClick()
+
+            // vanilla throws away use-clicks while an item (e.g. a drawn bow) is still being used
+            waitTicks {
+                if (player.isUsingItem) {
+                    ChatUtils.debug("i4", "leapAction: releasing ${player.useItem.hoverName.string} before clicking leap")
+                    mc.gameMode?.releaseUsingItem(player)
+                }
+                rightClick()
+            }
+            ChatUtils.debug("i4", "leapAction: right clicked leap, waiting for menu")
 
             withTimeoutOrNull(3000) { while (! inLeapMenu) delay(50) }
-                ?: return modMessage("&cLeap menu didn't open!")
+                ?: return modMessage("&cLeap menu didn't open! (screen: ${mc.gui.screen()?.title?.string})")
+            ChatUtils.debug("i4", "leapAction: leap menu open")
         }
 
         // Poll the open menu until the target's head is loaded instead of relying on
@@ -207,9 +219,11 @@ object PlayerUtils: ISelfInit, Shortcuts {
         }
 
         if (slotIndex == null) {
+            val heads = player.containerMenu.slots.map { it.item }.filter { it.`is`(Items.PLAYER_HEAD) }.joinToString { it.hoverName.string }
             waitTicks { if (inLeapMenu) player.closeContainer() }
-            return modMessage("&cCouldn't find ${leapTarget.name} in the leap menu!")
+            return modMessage("&cCouldn't find ${leapTarget.name} in the leap menu! heads: [$heads], cached: ${DungeonListener.dungeonTeammatesNoSelf.joinToString { it.name }}")
         }
+        ChatUtils.debug("i4", "leapAction: clicking slot $slotIndex")
 
         modMessage("Leaping To: &e[${leapTarget.clazz.name[0]}] &a${leapTarget.name}")
         waitTicks {

@@ -319,6 +319,7 @@ object AutoI4: Feature("Fully Automated I4") {
     }
 
     private suspend fun saveLeap() {
+        ChatUtils.debug("i4", "saveLeap: running (leapSetting=${leapSetting.value}, hasLeaped=$hasLeaped)")
         if (! leapSetting.value) return
         if (hasLeaped) return
         hasLeaped = true
@@ -336,8 +337,9 @@ object AutoI4: Feature("Fully Automated I4") {
             ?: aliveTeammates.find { it.clazz == preferredClass }
             ?: leapPriorities.firstNotNullOfOrNull { priority ->
                 aliveTeammates.find { it.clazz == priority }
-            } ?: return
+            } ?: return ChatUtils.modMessage("&cAuto Leap: no alive teammate to leap to! cached: ${DungeonListener.dungeonTeammatesNoSelf.joinToString { "${it.name} (${it.clazz}${if (it.isDead) ", dead" else ""})" }}")
 
+        ChatUtils.debug("i4", "saveLeap: picked ${target.name} (${target.clazz})")
         leapAction(target)
         // don't hang the action queue forever if the leap didn't land (cooldown, target not in menu, etc.)
         withTimeoutOrNull(3000) { while (I4Helper.isOnDev()) delay(50) }
