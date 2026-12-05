@@ -46,6 +46,7 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
     ).showIf { partyCommands.value }
 
     private val partyAddons by ToggleSetting("Reformat Party List", true).section("Party Addons")
+    private val autoPartyChat by ToggleSetting("Auto Party Chat", false).withDescription("Automatically enter party chat upon joining a party")
 
     private val playerBlacklist = PogObject("party_command_blacklist", mutableSetOf<String>())
     val downtimeList = mutableMapOf<String, String>()
@@ -132,10 +133,12 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
             }
         }
 
+        register<PartyEvent.Joined> {
+            if (autoPartyChat.value) ChatUtils.sendCommand("chat p")
+        }
+
         register<PrintMessageEvent> {
-            if (partyAddons.value && awaitingDelimiter > 0) {
-                handlePartyListParsing(event)
-            }
+            if (partyAddons.value && awaitingDelimiter > 0) handlePartyListParsing(event)
         }
 
         register<PartyEvent.MemberLeft> {
