@@ -173,14 +173,14 @@ object PlayerUtils: ISelfInit, Shortcuts {
         player.inventory.selectedSlot = slot
     }
 
-    suspend fun leapAction(leapTarget: DungeonPlayer) {
+    suspend fun leapAction(leapTarget: DungeonPlayer, log: (String) -> Unit = { ChatUtils.debug("i4", it) }) {
         if (thePlayer?.isDead == true) return
         if (leapTarget.isDead) return modMessage(leapTarget.name + " is dead R.I.P!")
         val leapIndex = findHotbarSlot { it.skyblockId == "INFINITE_SPIRIT_LEAP" } ?: findHotbarSlot {
             it.skyblockId == "SPIRIT_LEAP"
         } ?: return modMessage("&cNo leap found in hotbar!")
 
-        ChatUtils.debug("i4", "leapAction: target=${leapTarget.name} (${leapTarget.clazz}), leap slot=$leapIndex, inLeapMenu=$inLeapMenu")
+        log("leap: target=${leapTarget.name} (${leapTarget.clazz}), leap slot=$leapIndex, inLeapMenu=$inLeapMenu")
 
         if (! inLeapMenu) {
             if (player.inventory.selectedSlot != leapIndex) {
@@ -191,16 +191,16 @@ object PlayerUtils: ISelfInit, Shortcuts {
             // vanilla throws away use-clicks while an item (e.g. a drawn bow) is still being used
             waitTicks {
                 if (player.isUsingItem) {
-                    ChatUtils.debug("i4", "leapAction: releasing ${player.useItem.hoverName.string} before clicking leap")
+                    log("leap: releasing ${player.useItem.hoverName.string} before clicking leap")
                     mc.gameMode?.releaseUsingItem(player)
                 }
                 rightClick()
             }
-            ChatUtils.debug("i4", "leapAction: right clicked leap, waiting for menu")
+            log("leap: right clicked leap, waiting for menu")
 
             withTimeoutOrNull(3000) { while (! inLeapMenu) delay(50) }
                 ?: return modMessage("&cLeap menu didn't open! (screen: ${mc.gui.screen()?.title?.string})")
-            ChatUtils.debug("i4", "leapAction: leap menu open")
+            log("leap: menu open, looking for ${leapTarget.name}'s head")
         }
 
         // Poll the open menu until the target's head is loaded instead of relying on
@@ -223,7 +223,7 @@ object PlayerUtils: ISelfInit, Shortcuts {
             waitTicks { if (inLeapMenu) player.closeContainer() }
             return modMessage("&cCouldn't find ${leapTarget.name} in the leap menu! heads: [$heads], cached: ${DungeonListener.dungeonTeammatesNoSelf.joinToString { it.name }}")
         }
-        ChatUtils.debug("i4", "leapAction: clicking slot $slotIndex")
+        log("leap: clicking slot $slotIndex")
 
         modMessage("Leaping To: &e[${leapTarget.clazz.name[0]}] &a${leapTarget.name}")
         waitTicks {

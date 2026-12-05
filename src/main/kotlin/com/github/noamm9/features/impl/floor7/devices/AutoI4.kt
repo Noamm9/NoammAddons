@@ -2,6 +2,7 @@ package com.github.noamm9.features.impl.floor7.devices
 
 //#if CHEAT
 
+import com.github.noamm9.NoammAddons
 import com.github.noamm9.config.types.*
 import com.github.noamm9.event.impl.*
 import com.github.noamm9.features.Feature
@@ -45,6 +46,8 @@ object AutoI4: Feature("Fully Automated I4") {
     private val debuffSetting by ToggleSetting("Auto Debuff").withDescription("Storm dies > charge last breath and aim at goldor > prefire > swap to terminator and aim at the board. &eYou must be on the device when Storm dies.")
     private val releaseTick by SliderSetting("Release Tick before Goldor", 5, 1, 20, 1, "t").withDescription("Prefire last breath this many ticks before to goldor start").showIf { debuffSetting.value }
 
+    private val debugSetting by ToggleSetting("Debug Messages").withDescription("Prints what Auto I4 is about to do and what it is doing in chat: timers, shots, rod/mask swaps, leap target choice and every leap step.").section("Debug")
+
     private const val GOLDER_START_MESSAGE = "[BOSS] Goldor: Who dares trespass into my domain?"
     private const val STORM_DEATH_MESSAGE = "[BOSS] Storm: I should have known that I stood no chance."
     private val lastBreathIds = setOf("LAST_BREATH", "STARRED_LAST_BREATH")
@@ -61,6 +64,7 @@ object AutoI4: Feature("Fully Automated I4") {
     @Volatile private var hasRodSwapped = false
     @Volatile private var hasAlerted = false
     @Volatile private var hasLeaped = false
+    @Volatile private var lastOnDev = false
 
     private val activeEmerald = AtomicReference<BlockPos?>(null)
     private val lastAttemptTime = AtomicLong(0L)
@@ -74,16 +78,28 @@ object AutoI4: Feature("Fully Automated I4") {
                 melodyLeapTargetName = melody.name
             }
 
-            if (debuffSetting.value && msg == STORM_DEATH_MESSAGE) debuffTimer.set(0)
+            if (debuffSetting.value && msg == STORM_DEATH_MESSAGE) {
+                dbg("Storm died, starting debuff: Last Breath charge at tick $LB_POOL_TICK, release at tick ${GOLDOR_START_TICKS - releaseTick.value} (on device: ${I4Helper.isOnDev()})")
+                debuffTimer.set(0)
+            }
             else if (msg == GOLDER_START_MESSAGE) {
                 resetDebuff()
-                if (I4Helper.isOnDev()) holdTerm()
+                val onDev = I4Helper.isOnDev()
+                if (onDev) holdTerm()
                 ThreadUtils.setTimeout(30_000L) { tickTimer.set(- 1) }
                 tickTimer.set(0)
+                dbg("Goldor started, I4 timer running (on device: $onDev). Plan: ${plannedActions()}")
             }
             else if (msg.contains("completed a device!")) {
-                if (! (tickTimer.get() >= 0 && I4Helper.isOnDev() && leapSetting.value)) return@register
-                if (I4Helper.DEVICE_DONE_REGEX.find(msg)?.groupValues?.get(1) != mc.user.name) return@register
+                val who = I4Helper.DEVICE_DONE_REGEX.find(msg)?.groupValues?.get(1)
+                val timer = tickTimer.get()
+                val onDev = I4Helper.isOnDev()
+                if (! (timer >= 0 && onDev && leapSetting.value)) {
+                    if (who == mc.user.name) dbg("device complete ignored: timer=$timer (needs >= 0), onDev=$onDev, autoLeap=${leapSetting.value}")
+                    return@register
+                }
+                if (who != mc.user.name) return@register dbg("device completed by $who, not you (${mc.user.name}), ignoring")
+                dbg("you completed the device at tick $timer, queueing leap")
                 onComplete()
             }
         }
@@ -91,7 +107,7 @@ object AutoI4: Feature("Fully Automated I4") {
         register<TickEvent.Server> {
             if (debuffTimer.get() != - 1) {
                 if (! I4Helper.isOnDev() && debuffTimer.get() > 10) {
-                    ChatUtils.debug("i4", "debuff cancelled, not on the device")
+                    dbg("debuff cancelled, not on the device")
                     resetDebuff()
                 }
                 else {
@@ -103,7 +119,7 @@ object AutoI4: Feature("Fully Automated I4") {
                             val slot = PlayerUtils.findHotbarSlot { it.skyblockId in lastBreathIds }
 
                             if (slot == null) {
-                                ChatUtils.debug("i4", "no last breath in hotbar, debuff cancelled")
+                                dbg("no last breath in hotbar, debuff cancelled")
                                 resetDebuff()
                             }
                             else queue {
@@ -128,13 +144,24 @@ object AutoI4: Feature("Fully Automated I4") {
                 }
             }
 
+            if (LocationUtils.inBoss && LocationUtils.dungeonFloorNumber == 7) {
+                val onDev = I4Helper.isOnDev()
+                if (onDev != lastOnDev) {
+                    lastOnDev = onDev
+                    dbg(if (onDev) "stepped on the I4 device" else "stepped off the I4 device")
+                }
+            }
+
             if (tickTimer.get() == - 1) return@register
             val timer = tickTimer.incrementAndGet()
-            if (! I4Helper.isOnDev()) return@register
+            if (! I4Helper.isOnDev()) {
+                if (timer == 203 && leapSetting.value) dbg("tick 203: backup leap skipped, not on the device")
+                return@register
+            }
 
             when (timer) {
                 203 if leapSetting.value -> {
-                    ChatUtils.debug("i4", "saveLeap")
+                    dbg("tick 203: device still not done, queueing backup leap")
                     queue(4, false, ::saveLeap)
                 }
 
@@ -142,24 +169,24 @@ object AutoI4: Feature("Fully Automated I4") {
                     if (rodSetting.value && maskSetting.value) {
                         if (swapOrder.value == 0 && ! hasChangedMask) {
                             hasChangedMask = true
-                            ChatUtils.debug("i4", "changeMaskAction")
+                            dbg("changeMaskAction")
                             queue(3, true, PlayerUtils::changeMaskAction)
                         }
                         else if (! hasRodSwapped) {
                             hasRodSwapped = true
                             queue(2, true, PlayerUtils::rodSwap)
-                            ChatUtils.debug("i4", "rodSwap")
+                            dbg("rodSwap")
                         }
                     }
                     else if (maskSetting.value && ! hasChangedMask) {
                         hasChangedMask = true
-                        ChatUtils.debug("i4", "changeMaskAction")
+                        dbg("changeMaskAction")
                         queue(3, true, PlayerUtils::changeMaskAction)
                     }
                     else if (rodSetting.value && ! hasRodSwapped) {
                         hasRodSwapped = true
                         queue(2, true, PlayerUtils::rodSwap)
-                        ChatUtils.debug("i4", "rodSwap")
+                        dbg("rodSwap")
                     }
                 }
 
@@ -169,12 +196,12 @@ object AutoI4: Feature("Fully Automated I4") {
                             if (! hasRodSwapped) {
                                 hasRodSwapped = true
                                 queue(2, true, PlayerUtils::rodSwap)
-                                ChatUtils.debug("i4", "rodSwap")
+                                dbg("rodSwap")
                             }
                         }
                         else {
                             hasChangedMask = true
-                            ChatUtils.debug("i4", "changeMaskAction")
+                            dbg("changeMaskAction")
                             queue(3, true, PlayerUtils::changeMaskAction)
                         }
 
@@ -182,12 +209,12 @@ object AutoI4: Feature("Fully Automated I4") {
                     else if (rodSetting.value && ! hasRodSwapped) {
                         hasRodSwapped = true
                         queue(2, true, PlayerUtils::rodSwap)
-                        ChatUtils.debug("i4", "rodSwap")
+                        dbg("rodSwap")
                     }
                     else if (maskSetting.value) {
                         hasChangedMask = true
                         queue(3, true, PlayerUtils::changeMaskAction)
-                        ChatUtils.debug("i4", "changeMaskAction")
+                        dbg("changeMaskAction")
                     }
                 }
             }
@@ -205,24 +232,28 @@ object AutoI4: Feature("Fully Automated I4") {
             if (event.pos !in I4Helper.devBlocks) return@register
             if (event.oldBlock == Blocks.EMERALD_BLOCK && event.newBlock == Blocks.DYED_TERRACOTTA.blue()) {
                 doneCoords.add(event.pos)
+                dbg("hit ${event.pos.toShortString()} (${doneCoords.size} done)")
                 if (activeEmerald.get() == event.pos) {
                     activeEmerald.set(null)
                 }
                 return@register
             }
 
-            if (! player.mainHandItem.item.equalsOneOf(Items.BOW, Items.FISHING_ROD)) return@register
             if (event.newBlock != Blocks.EMERALD_BLOCK) return@register
+            if (! player.mainHandItem.item.equalsOneOf(Items.BOW, Items.FISHING_ROD)) return@register dbg("emerald at ${event.pos.toShortString()} but not holding a bow/rod, not shooting")
 
             activeEmerald.set(event.pos)
             lastAttemptTime.set(DungeonListener.currentTime)
             checkStall()
 
-            if (rotationTime.value > 0) queue(1) {
+            if (rotationTime.value <= 0) return@register dbg("emerald at ${event.pos.toShortString()}, auto rotation off (Rotation Time = 0)")
+            dbg("emerald at ${event.pos.toShortString()}, queueing shot")
+            queue(1) {
                 shootAtBlock(event.pos)
 
                 if (predictSetting.value) {
                     val next = I4Helper.prediction ?: I4Helper.getPredictionTarget(event.pos, doneCoords) ?: return@queue
+                    dbg("predicted next block ${next.toShortString()}, pre-aiming")
                     shootAtBlock(next)
                 }
             }
@@ -246,6 +277,7 @@ object AutoI4: Feature("Fully Automated I4") {
                 if (DungeonListener.currentTime - lastAttemptTime.get() < 20) continue
 
                 lastAttemptTime.set(DungeonListener.currentTime)
+                dbg("${target.toShortString()} still not hit after 1s, reshooting")
                 queue(2) { shootAtBlock(target) }
             }
         }
@@ -287,6 +319,7 @@ object AutoI4: Feature("Fully Automated I4") {
         val targetPitch = MathUtils.normalizePitch(pitch)
         val tolerance = 1f
 
+        dbg("shooting ${pos.toShortString()}")
         if (abs(currentYaw - targetYaw) <= tolerance && abs(currentPitch - targetPitch) <= tolerance) return block()
 
         val startTime = System.currentTimeMillis()
@@ -319,7 +352,7 @@ object AutoI4: Feature("Fully Automated I4") {
     }
 
     private suspend fun saveLeap() {
-        ChatUtils.debug("i4", "saveLeap: running (leapSetting=${leapSetting.value}, hasLeaped=$hasLeaped)")
+        dbg("saveLeap: running (leapSetting=${leapSetting.value}, hasLeaped=$hasLeaped)")
         if (! leapSetting.value) return
         if (hasLeaped) return
         hasLeaped = true
@@ -333,16 +366,19 @@ object AutoI4: Feature("Fully Automated I4") {
             aliveTeammates.find { it.name == name }
         }
 
+        dbg("leap candidates: ${aliveTeammates.joinToString { "${it.name} (${it.clazz})" }.ifEmpty { "none" }} | priority: $preferredClass${if (leapToMelody.value) ", melody: ${melodyLeapTargetName ?: "nobody"}" else ""}")
+
         val target = melodyTarget
             ?: aliveTeammates.find { it.clazz == preferredClass }
             ?: leapPriorities.firstNotNullOfOrNull { priority ->
                 aliveTeammates.find { it.clazz == priority }
             } ?: return ChatUtils.modMessage("&cAuto Leap: no alive teammate to leap to! cached: ${DungeonListener.dungeonTeammatesNoSelf.joinToString { "${it.name} (${it.clazz}${if (it.isDead) ", dead" else ""})" }}")
 
-        ChatUtils.debug("i4", "saveLeap: picked ${target.name} (${target.clazz})")
-        leapAction(target)
+        dbg("saveLeap: picked ${target.name} (${target.clazz})")
+        leapAction(target, ::dbg)
         // don't hang the action queue forever if the leap didn't land (cooldown, target not in menu, etc.)
-        withTimeoutOrNull(3000) { while (I4Helper.isOnDev()) delay(50) }
+        val left = withTimeoutOrNull(3000) { while (I4Helper.isOnDev()) delay(50) } != null
+        dbg(if (left) "leap done, off the device" else "still on the device 3s after leaping, giving up")
         ActionUtils.reset()
     }
 
@@ -351,6 +387,25 @@ object AutoI4: Feature("Fully Automated I4") {
         hasAlerted = true
         tickTimer.set(- 1)
         queue(4, false, ::saveLeap)
+    }
+
+    private fun plannedActions() = buildList {
+        val rod = rodSetting.value
+        val mask = maskSetting.value
+        when {
+            rod && mask && swapOrder.value == 0 -> { add("rod at tick 70"); add("mask at tick 140") }
+            rod && mask -> { add("mask at tick 70"); add("rod at tick 140") }
+            rod -> add("rod at tick 70")
+            mask -> add("mask at tick 70")
+        }
+        if (leapSetting.value) add(
+            "leap to " + (if (leapToMelody.value) "melody, else " else "") + leapPriorities[preferredLeapClass.value] +
+                " when the device is done (backup at tick 203)"
+        )
+    }.ifEmpty { listOf("nothing (all actions off)") }.joinToString(", ")
+
+    private fun dbg(msg: String) {
+        if (debugSetting.value || "i4" in NoammAddons.debugFlags) ChatUtils.modMessage("&8[I4] &7$msg")
     }
 
     private fun holdTerm() = PlayerUtils.findHotbarSlot { it.skyblockId == "TERMINATOR" }?.let(PlayerUtils::swapToSlot)
