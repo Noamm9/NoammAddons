@@ -135,7 +135,7 @@ object AutoI4: Feature("Fully Automated I4") {
             when (timer) {
                 203 if leapSetting.value -> {
                     ChatUtils.debug("i4", "saveLeap")
-                    queue(4, true, ::saveLeap)
+                    queue(4, false, ::saveLeap)
                 }
 
                 140 -> {
@@ -339,7 +339,8 @@ object AutoI4: Feature("Fully Automated I4") {
             } ?: return
 
         leapAction(target)
-        while (I4Helper.isOnDev()) delay(50)
+        // don't hang the action queue forever if the leap didn't land (cooldown, target not in menu, etc.)
+        withTimeoutOrNull(3000) { while (I4Helper.isOnDev()) delay(50) }
         ActionUtils.reset()
     }
 
@@ -347,7 +348,7 @@ object AutoI4: Feature("Fully Automated I4") {
         if (hasAlerted) return
         hasAlerted = true
         tickTimer.set(- 1)
-        queue(4, true, ::saveLeap)
+        queue(4, false, ::saveLeap)
     }
 
     private fun holdTerm() = PlayerUtils.findHotbarSlot { it.skyblockId == "TERMINATOR" }?.let(PlayerUtils::swapToSlot)
