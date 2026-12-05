@@ -46,6 +46,7 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
     ).showIf { partyCommands.value }
 
     private val partyAddons by ToggleSetting("Reformat Party List", true).section("Party Addons")
+    private val autoPartyChat by ToggleSetting("Auto Party Chat", false).withDescription("Automatically enter party chat upon joining a party").section("Party Addons")
 
     private val playerBlacklist = PogObject("party_command_blacklist", mutableSetOf<String>())
     val downtimeList = mutableMapOf<String, String>()
@@ -130,6 +131,11 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
 
                 ChatUtils.sendCommand("p invite $sender")
             }
+        }
+
+        register<PartyEvent.Joined> {
+            if (! LocationUtils.onHypixel || ! autoPartyChat.value) return@register
+            ChatUtils.sendCommand("chat p")
         }
 
         register<PrintMessageEvent> {
