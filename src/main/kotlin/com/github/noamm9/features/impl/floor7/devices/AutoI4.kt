@@ -77,7 +77,7 @@ object AutoI4: Feature("Fully Automated I4") {
             if (debuffSetting.value && msg == STORM_DEATH_MESSAGE) debuffTimer.set(0)
             else if (msg == GOLDER_START_MESSAGE) {
                 resetDebuff()
-                holdTerm()
+                if (I4Helper.isOnDev()) holdTerm()
                 ThreadUtils.setTimeout(30_000L) { tickTimer.set(- 1) }
                 tickTimer.set(0)
             }
