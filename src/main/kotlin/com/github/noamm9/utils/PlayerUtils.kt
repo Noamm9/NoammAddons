@@ -16,6 +16,7 @@ import com.github.noamm9.utils.ChatUtils.unformattedText
 import com.github.noamm9.utils.MathUtils.interpolateYaw
 import com.github.noamm9.utils.MathUtils.lerp
 import com.github.noamm9.utils.Utils.send
+import com.github.noamm9.utils.dungeons.DungeonListener
 import com.github.noamm9.utils.dungeons.DungeonListener.thePlayer
 import com.github.noamm9.utils.dungeons.DungeonPlayer
 import com.github.noamm9.utils.items.ItemUtils.skyblockId
@@ -191,6 +192,7 @@ object PlayerUtils: ISelfInit, Shortcuts {
             while (awaitingLeap != null) delay(50)
         }
 
+        waitTicks { DungeonListener.refreshTeammates() }
         LeapMenu.updateLeapMenu()
         LeapMenu.players.find { it?.player?.name == leapTarget.name }?.let { target ->
             modMessage("Leaping To: &e[${leapTarget.clazz.name[0]}] &a${leapTarget.name}")
@@ -235,6 +237,7 @@ object PlayerUtils: ISelfInit, Shortcuts {
                     val leapTarget = awaitingLeap ?: return@schedule
                     awaitingLeap = null
 
+                    DungeonListener.refreshTeammates()
                     LeapMenu.updateLeapMenu()
                     LeapMenu.players.find { it?.player?.name == leapTarget.name }?.let { target ->
                         modMessage("Leaping To: &e[${leapTarget.clazz.name[0]}] &a${leapTarget.name}")

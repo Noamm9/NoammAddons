@@ -216,6 +216,17 @@ object DungeonListener: ISelfInit {
         }
     }
 
+    /**
+     * Rebuilds the teammate cache from the current tab list.
+     * The cache is otherwise only fed by tab-list update packets, so a teammate whose
+     * packet was missed (e.g. before the world was detected as Catacombs) never gets added.
+     * Must be called on the main thread.
+     */
+    fun refreshTeammates() {
+        if (LocationUtils.world != WorldType.Catacombs) return
+        TabListUtils.getTabList().forEach { (line, _) -> updateDungeonTeammates(line.formattedText) }
+    }
+
     private fun updateDungeonTeammates(tabName: String) {
         if ("dev" in NoammAddons.debugFlags) listOf(
             DungeonPlayer("Noamm", DungeonClass.Mage, 50),

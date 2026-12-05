@@ -324,6 +324,8 @@ object AutoI4: Feature("Fully Automated I4") {
         hasLeaped = true
         tickTimer.set(- 1)
 
+        waitTicks { DungeonListener.refreshTeammates() }
+
         val aliveTeammates = DungeonListener.dungeonTeammatesNoSelf.filterNot { it.isDead }
         val preferredClass = leapPriorities[preferredLeapClass.value]
         val melodyTarget = melodyLeapTargetName?.takeIf { leapToMelody.value }?.let { name ->
