@@ -2,6 +2,7 @@ package com.github.noamm9.features.impl.dungeon.solvers
 
 import com.github.noamm9.config.types.*
 import com.github.noamm9.event.impl.*
+import com.github.noamm9.event.priority.EventPriority
 import com.github.noamm9.features.Feature
 import com.github.noamm9.features.IFeatureWindow
 import com.github.noamm9.features.impl.dungeon.solvers.puzzles.*
@@ -59,6 +60,16 @@ object PuzzleSolvers: Feature(), IFeatureWindow {
     val icefill by ToggleSetting("Enabled        ").section("Ice Fill")
     val icefillColor by ColorSetting("Line Color", Color.GREEN).showIf { icefill.value }.jsonName("Ice Fill Line Color")
 
+    //#if CHEAT
+    val icefillAutoWalk by ToggleSetting("Auto Walk")
+        .withDescription("Automatically walks the Ice Fill solution once you step on the ice.")
+        .showIf { icefill.value }
+
+    val icefillWalkStyle by DropdownSetting("Walk Style", 0, listOf("Human", "Psycho Fast"))
+        .withDescription("Human sneaks into open corners and slams into walls to stop faster, Psycho never sneaks and takes every run at the fastest safe speed.")
+        .showIf { icefill.value && icefillAutoWalk.value }
+    //#endif
+
     val icepath by ToggleSetting("Enabled         ").section("Ice Path")
     val icePathFirstColor by ColorSetting("Next Segment Color", Color.GREEN).showIf { icepath.value }
     val icePathColor by ColorSetting("Segments Color", Color.RED).showIf { icepath.value }
@@ -90,5 +101,8 @@ object PuzzleSolvers: Feature(), IFeatureWindow {
         register<TickEvent.Server> { puzzles.forEach { if (it.enabled) it.onTick() } }
         register<WorldChangeEvent> { puzzles.forEach { if (it.enabled) it.reset() } }
         register<DungeonEvent.BossEnterEvent> { puzzles.forEach { if (it.enabled) it.reset() } }
+        //#if CHEAT
+        register<PlayerKeyInputEvent>(priority = EventPriority.LOW) { if (IceFillSolver.enabled) IceFillSolver.onKeyInput(event) }
+        //#endif
     }
 }
