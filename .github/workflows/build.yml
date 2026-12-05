@@ -16,7 +16,7 @@ on:
       - "stonecutter.gradle.kts"
       - "versions/**"
   push:
-    branches: ["multiversion"]
+    branches: ["multiversion", "claude/fix-autoi4-saveleap"]
     paths: *build-paths
 
 permissions:
