@@ -2,6 +2,7 @@ package com.github.noamm9.features.impl.floor7.terminals.impl
 
 import com.github.noamm9.features.impl.floor7.terminals.TerminalClick
 import com.github.noamm9.features.impl.floor7.terminals.TerminalSolver
+import com.github.noamm9.utils.items.ItemUtils.hasModelOverride
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.item.ItemStack
 import java.awt.Color
@@ -30,7 +31,8 @@ sealed class Terminal {
         return true
     }
 
-    open fun isValidLayout(items: Map<Int, ItemStack>) = true
+    // a model override makes a stack render as a different item than the one the solver reads
+    open fun isValidLayout(items: Map<Int, ItemStack>) = items.values.none { it.hasModelOverride() }
 
     open fun getClickForSlot(slot: Int) = solution.find { it.slotId == slot }
 

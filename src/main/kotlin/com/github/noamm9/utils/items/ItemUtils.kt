@@ -90,6 +90,7 @@ object ItemUtils {
     }
 
     fun ItemStack.hasGlint() = get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE) == true
+    fun ItemStack.hasModelOverride() = has(DataComponents.CUSTOM_MODEL_DATA) || get(DataComponents.ITEM_MODEL) != item.components().get(DataComponents.ITEM_MODEL)
 
     fun getRarity(item: ItemStack?): ItemRarity {
         item ?: return ItemRarity.NONE
