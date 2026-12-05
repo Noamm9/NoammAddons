@@ -56,6 +56,7 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
     private val partyStartPattern = Regex("^Party Members \\((\\d+)\\)$")
     private val partyCommandRegex = Regex("^Party > (?:\\[[^]]+] )?([^:]+): ([!?.\\-@#`/])(.+)$")
     private val reinviteDmRegex = Regex("^From (?:\\[[^]]+] )?(\\w{1,16}): [!?.\\-@#`/]reinv(?:ite)?$", RegexOption.IGNORE_CASE)
+    private val inviteDmRegex = Regex("^From:? (?:\\[[^]]+] )?(\\w{1,16}): !inv$", RegexOption.IGNORE_CASE)
     private val kuudraTiers = listOf("NORMAL", "HOT", "BURNING", "FIERY", "INFERNAL")
 
     override fun CommandBuilder.command() {
@@ -102,7 +103,7 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
 
     override fun init() {
         register<PacketEvent.Sent> {
-            if (! LocationUtils.onHypixel || ! partyAddons.value) return@register
+            if (!LocationUtils.onHypixel || !partyAddons.value) return@register
             if (event.packet !is ServerboundChatCommandPacket) return@register
             if (event.packet.command.lowercase().equalsOneOf("pl", "party list", "p list")) {
                 awaitingDelimiter = 2
@@ -110,25 +111,42 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
         }
 
         register<ChatMessageEvent> {
-            if (! LocationUtils.onHypixel) return@register
+            if (!LocationUtils.onHypixel) return@register
 
-            if (partyCommands.value) partyCommandRegex.find(event.unformattedText)?.let { match ->
-                val (name, _, cmdAll) = match.destructured
-                val args = cmdAll.split(" ").toMutableList()
-                val cmd = args.removeAt(0).lowercase()
-                handlePartyCommand(name, cmd, args)
-                return@register
-            }
+            if (partyCommands.value) {
+                partyCommandRegex.find(event.unformattedText)?.let { match ->
+                    val (name, _, cmdAll) = match.destructured
+                    val args = cmdAll.split(" ").toMutableList()
+                    val cmd = args.removeAt(0).lowercase()
+                    handlePartyCommand(name, cmd, args)
+                    return@register
+                }
 
-            if (partyCommands.value && commands["!reinv"]) reinviteDmRegex.find(event.unformattedText)?.let {
-                val sender = it.groupValues[1]
-                if (isBlacklisted(sender)) return@let
-                if (sender.lowercase() !in formerMembers) return@let
-                if (PartyUtils.isMember(sender)) return@let
-                if (PartyUtils.isInParty && ! PartyUtils.canInvite()) return@let
-                if (PartyUtils.isInParty && partyLeaderCheck.value && ! isLeader()) return@let
+                if (commands["!inv"]) {
+                    inviteDmRegex.find(event.unformattedText)?.let {
+                        val sender = it.groupValues[1]
 
-                ChatUtils.sendCommand("p invite $sender")
+                        if (sender.equals(mc.user.name, true)) return@let
+                        if (isBlacklisted(sender)) return@let
+                        if (PartyUtils.isMember(sender)) return@let
+                        if (PartyUtils.isInParty && !PartyUtils.canInvite()) return@let
+                        if (partyLeaderCheck.value && !isLeader()) return@let
+                        ChatUtils.sendCommand("p invite $sender")
+                    }
+                }
+
+                if (commands["!reinv"]) {
+                    reinviteDmRegex.find(event.unformattedText)?.let {
+                        val sender = it.groupValues[1]
+                        if (isBlacklisted(sender)) return@let
+                        if (sender.lowercase() !in formerMembers) return@let
+                        if (PartyUtils.isMember(sender)) return@let
+                        if (PartyUtils.isInParty && !PartyUtils.canInvite()) return@let
+                        if (partyLeaderCheck.value && !isLeader()) return@let
+
+                        ChatUtils.sendCommand("p invite $sender")
+                    }
+                }
             }
         }
 
@@ -171,12 +189,12 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
 
             commands["!f"] && cmd.startsWith("f") -> {
                 val floor = cmd.removePrefix("f").toIntOrNull() ?: args.getOrNull(0)?.toIntOrNull() ?: return
-                if (floor in 0 .. 7) runCommand("joininstance CATACOMBS_${if (floor > 0) "FLOOR_" else ""}${DungeonUtils.FLOOR_NAMES[floor]}", true)
+                if (floor in 0..7) runCommand("joininstance CATACOMBS_${if (floor > 0) "FLOOR_" else ""}${DungeonUtils.FLOOR_NAMES[floor]}", true)
             }
 
             commands["!m"] && cmd.startsWith("m") -> {
                 val floor = cmd.removePrefix("m").toIntOrNull() ?: args.getOrNull(0)?.toIntOrNull() ?: return
-                if (floor in 1 .. 7) runCommand("joininstance MASTER_CATACOMBS_FLOOR_${DungeonUtils.FLOOR_NAMES[floor]}", true)
+                if (floor in 1..7) runCommand("joininstance MASTER_CATACOMBS_FLOOR_${DungeonUtils.FLOOR_NAMES[floor]}", true)
             }
 
             commands["!t"] && cmd.startsWith("t") -> {
@@ -223,8 +241,8 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
             }
 
             commands["!reinv"] && cmd.equalsOneOf("reinv", "reinvite") -> {
-                if (sender.equals(mc.user.name, true) || ! PartyUtils.canInvite()) return
-                if (partyLeaderCheck.value && ! isLeader()) return
+                if (sender.equals(mc.user.name, true) || !PartyUtils.canInvite()) return
+                if (partyLeaderCheck.value && !isLeader()) return
                 pendingReinvites[sender.lowercase()] = sender
             }
 
@@ -257,7 +275,7 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
 
             unformatted.startsWith("-----") -> {
                 event.isCanceled = true
-                awaitingDelimiter --
+                awaitingDelimiter--
                 if (awaitingDelimiter == 0 && PartyUtils.partyMembers.isNotEmpty()) formatPartyList()
             }
         }
@@ -280,7 +298,7 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
             if (m.role == PartyUtils.PartyRole.LEADER) line.append(" §e(Leader)")
             if (m.role == PartyUtils.PartyRole.MOD) line.append(" §e(Moderator)")
 
-            if (isLeader && ! m.name.equals(mc.user.name, ignoreCase = true)) {
+            if (isLeader && !m.name.equals(mc.user.name, ignoreCase = true)) {
                 line.append(createButton(" §c[Kick]", "/p kick ${m.name}", "§cKicks ${m.name}"))
                 line.append(createButton(" §a[Transfer]", "/p Transfer ${m.name}", "§aTransfers the party to &f${m.name}"))
             }
@@ -292,7 +310,7 @@ object PartyHelper: Feature("Party commands and reformatting."), ICommandProvide
     }
 
     private fun runCommand(cmd: String, leaderReq: Boolean = false) {
-        if (leaderReq && partyLeaderCheck.value && ! isLeader()) return
+        if (leaderReq && partyLeaderCheck.value && !isLeader()) return
         ChatUtils.sendCommand(cmd)
     }
 
