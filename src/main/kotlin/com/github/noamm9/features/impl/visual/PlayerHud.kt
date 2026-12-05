@@ -6,6 +6,7 @@ import com.github.noamm9.event.impl.ActionBarMessageEvent
 import com.github.noamm9.features.Feature
 import com.github.noamm9.utils.*
 import com.github.noamm9.utils.location.LocationUtils
+import com.github.noamm9.utils.render.Render2D.drawCenteredString
 import com.github.noamm9.utils.render.Render2D.drawString
 import com.github.noamm9.utils.render.RenderHelper.height
 import com.github.noamm9.utils.render.RenderHelper.width
@@ -19,7 +20,9 @@ object PlayerHud: Feature(name = "Player HUD", description = "Displays your stat
             "Overflow Mana" to false,
             "Vitality" to false,
             "Effective HP" to false,
-            "Speed" to false
+            "Speed" to false,
+            "Armor Stacks" to false,
+            "Skill XP" to false,
         )
     )
 
@@ -114,6 +117,27 @@ object PlayerHud: Feature(name = "Player HUD", description = "Displays your stat
         ) { context, example ->
             val text = if (example) "§f400✦" else "§f${ActionBarParser.currentSpeed}✦"
             context.drawString(text, 0, 0)
+            return@hudElement text.width() to text.height()
+        }
+
+        hudElement(
+            this.name + " Armor Stacks",
+            { elements["Armor Stacks"] },
+            { LocationUtils.inSkyblock && ActionBarParser.netherArmorStacks > 0 }
+        ) { context, example ->
+            val text = if (example) "§610ᝐ" else "§6${ActionBarParser.netherArmorStacks}${ActionBarParser.stackSymbol}"
+            context.drawString(text, 0, 0)
+            return@hudElement text.width() to text.height()
+        }
+
+        hudElement(
+            this.name + " Skill XP",
+            { elements["Skill XP"] },
+            { LocationUtils.inSkyblock && ActionBarParser.skillXp != null },
+            centered = { true }
+        ) { context, example ->
+            val text = if (example) "§3+12.5 Combat (1,234/5,000)" else ActionBarParser.skillXp.orEmpty()
+            context.drawCenteredString(text, 0, 0)
             return@hudElement text.width() to text.height()
         }
 
