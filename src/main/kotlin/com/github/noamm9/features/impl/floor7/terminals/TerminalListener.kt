@@ -1,5 +1,6 @@
 package com.github.noamm9.features.impl.floor7.terminals
 
+import com.github.noamm9.NoammAddons.logger
 import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.event.EventBus
 import com.github.noamm9.event.impl.*
@@ -12,6 +13,7 @@ import com.github.noamm9.utils.ChatUtils.unformattedText
 import com.github.noamm9.utils.ThreadUtils
 import com.github.noamm9.utils.dungeons.DungeonListener
 import com.github.noamm9.utils.location.LocationUtils
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.protocol.game.*
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.inventory.AbstractContainerMenu
@@ -38,7 +40,8 @@ object TerminalListener: ISelfInit {
         EventBus.register<ContainerFullyOpenedEvent> {
             if (LocationUtils.F7Phase != 3) return@register
             val handler = Terminal.fromTitle(event.title.string) ?: return@register reset()
-            if (event.slotCount != handler.slotCount || ! handler.isValidLayout(event.items)) return@register onUnknownLayout(handler)
+            if (event.slotCount != handler.slotCount) return@register onUnknownLayout(handler, "'${event.title.string}' opened with ${event.slotCount} slots, expected ${handler.slotCount}", event.items)
+            if (! handler.isValidLayout(event.items)) return@register onUnknownLayout(handler, "'${event.title.string}' failed the layout check on open", event.items)
             if (inTerm) reset()
 
             inTerm = true
@@ -69,11 +72,15 @@ object TerminalListener: ISelfInit {
                     if (packet.slot !in 0 until handler.slotCount) return@register
                     // the server handles clicks in order, so pending clicks sent before the confirmed one were dropped
                     val confirmed = clickedSlots.indexOfFirst { it.slotId == packet.slot }
+                    if (confirmed > 0) log(handler, "server dropped clicks on slots ${clickedSlots.take(confirmed).map { it.slotId }}")
+                    if (confirmed == - 1 && handler !is MelodyTerminal) {
+                        log(handler, "server changed slot ${packet.slot} without a click: ${currentItems[packet.slot]?.describe()} -> ${packet.item.describe()}")
+                    }
                     if (confirmed != - 1) clickedSlots.subList(0, confirmed + 1).clear()
                     if (packet.item.`is`(Items.STAINED_GLASS_PANE.black())) return@register
 
                     handler.sync(container, packet.slot, packet.item)
-                    if (! handler.isValidLayout(currentItems)) return@register onUnknownLayout(handler)
+                    if (! handler.isValidLayout(currentItems)) return@register onUnknownLayout(handler, "failed the layout check after slot ${packet.slot} changed", currentItems)
 
                     if (handler !is MelodyTerminal) for (slot in clickedSlots) handler.predict(slot)
                     EventBus.post(TerminalEvent.SlotUpdate(handler, packet))
@@ -113,6 +120,7 @@ object TerminalListener: ISelfInit {
             val container = mc.player?.containerMenu ?: return@register
             if (System.currentTimeMillis() - click < TerminalSolver.breakTimeout.value) return@register
             ChatUtils.debug("terminal", "TERMINAL BROKE!!!!!!!")
+            if (clickedSlots.isNotEmpty()) log(handler, "clicks on slots ${clickedSlots.map { it.slotId }} were never confirmed")
 
             handler.sync(container)
 
@@ -136,11 +144,20 @@ object TerminalListener: ISelfInit {
         EventBus.post(TerminalEvent.Break(this))
     }
 
-    private fun onUnknownLayout(handler: Terminal) {
+    private fun onUnknownLayout(handler: Terminal, reason: String, items: Map<Int, ItemStack>) {
+        log(handler, reason)
+        items.toSortedMap().forEach { (slot, stack) ->
+            if (stack.`is`(Items.STAINED_GLASS_PANE.black())) return@forEach
+            logger.warn("[Terminals]   $slot: ${stack.describe()}")
+        }
+
         NotificationManager.push("Terminals", "&cUnrecognized ${handler.displayName} layout, solve it manually.")
         ChatUtils.modMessage("&cUnrecognized ${handler.displayName} layout, solve it manually.")
         reset()
     }
+
+    private fun log(handler: Terminal, message: String) = logger.warn("[Terminals] ${handler.displayName}: $message")
+    private fun ItemStack.describe() = "${BuiltInRegistries.ITEM.getKey(item)} x$count '${hoverName.string}' $componentsPatch"
 
     private fun reset() {
         inTerm = false
