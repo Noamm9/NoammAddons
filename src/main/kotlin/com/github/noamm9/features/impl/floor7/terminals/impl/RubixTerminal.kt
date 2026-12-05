@@ -51,6 +51,8 @@ object RubixTerminal: Terminal() {
         return true
     }
 
+    override fun isValidLayout(items: Map<Int, ItemStack>) = super.isValidLayout(items) && items.none { it.key !in allowedSlots && it.value.item in rubixOrder }
+
     override fun remainingClicks() = solution.sumOf { abs(it.btn) }
 
     override fun getClickForSlot(slot: Int): TerminalClick? {

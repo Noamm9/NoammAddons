@@ -5,6 +5,7 @@ import com.github.noamm9.event.EventBus
 import com.github.noamm9.event.impl.*
 import com.github.noamm9.features.impl.floor7.terminals.impl.*
 import com.github.noamm9.init.types.ISelfInit
+import com.github.noamm9.ui.notification.NotificationManager
 import com.github.noamm9.utils.ChatUtils
 import com.github.noamm9.utils.ChatUtils.unformattedText
 import com.github.noamm9.utils.ThreadUtils
@@ -36,6 +37,7 @@ object TerminalListener: ISelfInit {
         EventBus.register<ContainerFullyOpenedEvent> {
             if (LocationUtils.F7Phase != 3) return@register
             val handler = Terminal.fromTitle(event.title.string) ?: return@register reset()
+            if (event.slotCount != handler.slotCount || ! handler.isValidLayout(event.items)) return@register onUnknownLayout(handler)
             if (inTerm) reset()
 
             inTerm = true
@@ -68,6 +70,7 @@ object TerminalListener: ISelfInit {
                     if (handler is RubixTerminal) return@register
 
                     handler.sync(container, packet.slot, packet.item)
+                    if (! handler.isValidLayout(currentItems)) return@register onUnknownLayout(handler)
 
                     if (handler !is MelodyTerminal) for (slot in clickedSlots) handler.predict(slot)
                     EventBus.post(TerminalEvent.SlotUpdate(handler, packet))
@@ -128,6 +131,12 @@ object TerminalListener: ISelfInit {
         solve(currentItems, currentTitle, slotId, stack)
 
         EventBus.post(TerminalEvent.Break(this))
+    }
+
+    private fun onUnknownLayout(handler: Terminal) {
+        NotificationManager.push("Terminals", "&cUnrecognized ${handler.displayName} layout, solve it manually.")
+        ChatUtils.modMessage("&cUnrecognized ${handler.displayName} layout, solve it manually.")
+        reset()
     }
 
     private fun reset() {

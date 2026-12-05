@@ -30,6 +30,8 @@ sealed class Terminal {
         return true
     }
 
+    open fun isValidLayout(items: Map<Int, ItemStack>) = true
+
     open fun getClickForSlot(slot: Int) = solution.find { it.slotId == slot }
 
     open fun predict(click: TerminalClick) {
