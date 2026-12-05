@@ -135,7 +135,7 @@ object AutoI4: Feature("Fully Automated I4") {
             when (timer) {
                 203 if leapSetting.value -> {
                     ChatUtils.debug("i4", "saveLeap")
-                    queue(4, false, ::saveLeap)
+                    queue(4, true, ::saveLeap)
                 }
 
                 140 -> {
@@ -345,7 +345,7 @@ object AutoI4: Feature("Fully Automated I4") {
         if (hasAlerted) return
         hasAlerted = true
         tickTimer.set(- 1)
-        queue(4, false, ::saveLeap)
+        queue(4, true, ::saveLeap)
     }
 
     private fun holdTerm() = PlayerUtils.findHotbarSlot { it.skyblockId == "TERMINATOR" }?.let(PlayerUtils::swapToSlot)
