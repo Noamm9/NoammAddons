@@ -369,9 +369,9 @@ object PetUtils: ISelfInit {
             val withRarity = rarity == null || rarity.baseColor == this.rarity?.baseColor
             val withSkin = if (hasCustomSkin) this.hasCustomSkin else true
             val withItem = heldItem == null || heldItem.trim().equals(this.heldItem?.trim(), ignoreCase = true)
-            val withSkinRartity = customSkinRarity == null || customSkinRarity == this.customSkinRarity
+            val withSkinRarity = customSkinRarity == null || customSkinRarity == this.customSkinRarity
 
-            return withName && withRarity && withSkin && withItem && withSkinRartity
+            return withName && withRarity && withSkin && withItem && withSkinRarity
         }
 
         fun head(): ItemStack {

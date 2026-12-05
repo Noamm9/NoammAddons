@@ -33,16 +33,16 @@ enum class TerminalSection(val taskCount: Int, val reqTerminals: Int) {
     var endTime = DungeonListener.DualTime(0L)
         private set
 
-    var complatedTasks = 0
+    var completedTasks = 0
         private set
 
-    val completed: Boolean get() = complatedTasks >= taskCount && gate
+    val completed: Boolean get() = completedTasks >= taskCount && gate
 
     fun process(message: String): TerminalSection {
         TaskCompletedRegex.find(message)?.destructured?.let { (playerName, _, typeStr, currentStr, _) ->
             val player = DungeonListener.dungeonTeammates.find { it.name.equals(playerName, true) }
             val type = Task.valueOf(typeStr.uppercase())
-            complatedTasks = currentStr.toInt()
+            completedTasks = currentStr.toInt()
 
             when (type) {
                 Task.TERMINAL -> terminals ++
@@ -80,7 +80,7 @@ enum class TerminalSection(val taskCount: Int, val reqTerminals: Int) {
     }
 
     fun reset() {
-        complatedTasks = 0
+        completedTasks = 0
 
         terminals = 0
         levers = 0

@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import kotlin.math.min
 
 object Resolution {
-    private const val REFERANCE_WIDTH = 960f
+    private const val REFERENCE_WIDTH = 960f
     private const val REFERENCE_HEIGHT = 540f
 
     var scale = 1f
@@ -22,7 +22,7 @@ object Resolution {
         val guiWidth = mc.window.guiScaledWidth.toFloat()
         val guiHeight = mc.window.guiScaledHeight.toFloat()
 
-        scale = min(guiWidth / REFERANCE_WIDTH, guiHeight / REFERENCE_HEIGHT)
+        scale = min(guiWidth / REFERENCE_WIDTH, guiHeight / REFERENCE_HEIGHT)
 
         width = guiWidth / scale
         height = guiHeight / scale

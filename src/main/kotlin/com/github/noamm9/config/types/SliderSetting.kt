@@ -34,7 +34,7 @@ class SliderSetting<T: Number>(
         return steppedValue.convertToType()
     }
 
-    fun stringfy(v: T): String {
+    fun stringify(v: T): String {
         return when (v) {
             is Int, is Long -> v.toLong().toString()
             else -> {

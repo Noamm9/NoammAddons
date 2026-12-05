@@ -24,7 +24,7 @@ object BossBarHealth: Feature(name = "Bossbar Health", description = "Shows the 
         if (! LocationUtils.inDungeon) return originalName
         val maxHealth = getMaxHealth(originalName) ?: return originalName
 
-        val percent = (instance as ILerpingBossEvent).getTargetPrecent()
+        val percent = (instance as ILerpingBossEvent).getTargetPercent()
         val currentHealth = (percent * maxHealth).roundToInt().toFloat()
 
         return originalName.copy().append(
