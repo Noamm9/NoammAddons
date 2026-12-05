@@ -21,6 +21,7 @@ import com.github.noamm9.utils.dungeons.DungeonListener.thePlayer
 import com.github.noamm9.utils.dungeons.DungeonPlayer
 import com.github.noamm9.utils.items.ItemUtils.skyblockId
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
@@ -153,7 +154,6 @@ object PlayerUtils: ISelfInit, Shortcuts {
 
     private var awaiting4EQ = emptyList<String>()
     private val inLeapMenu get() = mc.gui.screen()?.title?.unformattedText.equals("spirit leap", true)
-    private var awaitingLeap: DungeonPlayer? = null
 
     suspend fun changeMaskAction() = quickSwapAction("SPIRIT_MASK", "BONZO_MASK")
     suspend fun quickSwapAction(vararg itemIDs: String) {
@@ -180,23 +180,40 @@ object PlayerUtils: ISelfInit, Shortcuts {
             it.skyblockId == "SPIRIT_LEAP"
         } ?: return modMessage("&cNo leap found in hotbar!")
 
-        if (! inLeapMenu) return run {
+        if (! inLeapMenu) {
             if (player.inventory.selectedSlot != leapIndex) {
                 swapToSlot(leapIndex)
                 waitTicks(2)
             }
             rightClick()
-            awaitingLeap = leapTarget
-            ThreadUtils.setTimeout(5000) { awaitingLeap = null }
 
-            while (awaitingLeap != null) delay(50)
+            withTimeoutOrNull(3000) { while (! inLeapMenu) delay(50) }
+                ?: return modMessage("&cLeap menu didn't open!")
         }
 
-        waitTicks { DungeonListener.refreshTeammates() }
-        LeapMenu.updateLeapMenu()
-        LeapMenu.players.find { it?.player?.name == leapTarget.name }?.let { target ->
-            modMessage("Leaping To: &e[${leapTarget.clazz.name[0]}] &a${leapTarget.name}")
-            GuiUtils.clickSlot(target.slotIndex, GuiUtils.ButtonType.LEFT)
+        // Poll the open menu until the target's head is loaded instead of relying on
+        // ContainerFullyOpenedEvent, which doesn't reliably fire for the leap menu.
+        val slotIndex = withTimeoutOrNull(2000) {
+            var found: Int? = null
+            while (found == null && inLeapMenu) {
+                waitTicks {
+                    DungeonListener.refreshTeammates()
+                    LeapMenu.updateLeapMenu()
+                    found = LeapMenu.players.find { it?.player?.name == leapTarget.name }?.slotIndex
+                }
+                if (found == null) delay(50)
+            }
+            found
+        }
+
+        if (slotIndex == null) {
+            waitTicks { if (inLeapMenu) player.closeContainer() }
+            return modMessage("&cCouldn't find ${leapTarget.name} in the leap menu!")
+        }
+
+        modMessage("Leaping To: &e[${leapTarget.clazz.name[0]}] &a${leapTarget.name}")
+        waitTicks {
+            GuiUtils.clickSlot(slotIndex, GuiUtils.ButtonType.LEFT)
             player.closeContainer()
         }
     }
@@ -230,19 +247,6 @@ object PlayerUtils: ISelfInit, Shortcuts {
 
                     GuiUtils.clickSlot(item.index, GuiUtils.ButtonType.LEFT)
                     awaiting4EQ = emptyList()
-                    player.closeContainer()
-                }
-
-                "spirit leap" if awaitingLeap != null -> Scheduler.schedule(100) {
-                    val leapTarget = awaitingLeap ?: return@schedule
-                    awaitingLeap = null
-
-                    DungeonListener.refreshTeammates()
-                    LeapMenu.updateLeapMenu()
-                    LeapMenu.players.find { it?.player?.name == leapTarget.name }?.let { target ->
-                        modMessage("Leaping To: &e[${leapTarget.clazz.name[0]}] &a${leapTarget.name}")
-                        GuiUtils.clickSlot(target.slotIndex, GuiUtils.ButtonType.LEFT)
-                    }
                     player.closeContainer()
                 }
             }
