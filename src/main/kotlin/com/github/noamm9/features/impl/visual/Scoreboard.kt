@@ -57,7 +57,6 @@ object Scoreboard: Feature("Draws a custom scoreboard instead of the vanilla one
                 boxWidth.toInt(), boxHeight.toInt(),
                 Color.WHITE.withAlpha(backgroundAlpha)
             )
-            if (! catgirlBg.value) Catgirls.dropBg("scoreboard")
             if (! drewCatgirlBg) ctx.drawRect(xOffset, yOffset, boxWidth, boxHeight, Color(15, 15, 15, backgroundAlpha))
 
             ctx.drawRect(xOffset, yOffset, boxWidth, 2.0, Style.accentColor)
@@ -103,7 +102,10 @@ object Scoreboard: Feature("Draws a custom scoreboard instead of the vanilla one
         hud.y = 200f
         hudElements.add(hud)
 
-        register<WorldChangeEvent> { if (catgirlBg.value) Catgirls.refreshBg("scoreboard") }
+        register<WorldChangeEvent> {
+            if (catgirlBg.value) Catgirls.refreshBg("scoreboard")
+            else Catgirls.dropBg("scoreboard")
+        }
 
         register<MainThreadPacketReceivedEvent.Post> {
             if (
