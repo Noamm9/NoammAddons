@@ -3,6 +3,7 @@ package com.github.noamm9.features.impl.visual
 import com.github.noamm9.config.types.SliderSetting
 import com.github.noamm9.config.types.ToggleSetting
 import com.github.noamm9.event.impl.MainThreadPacketReceivedEvent
+import com.github.noamm9.event.impl.WorldChangeEvent
 import com.github.noamm9.features.Feature
 import com.github.noamm9.ui.clickgui.components.settings.Style
 import com.github.noamm9.ui.hud.HudElement
@@ -22,6 +23,7 @@ import net.minecraft.world.scores.Scoreboard as MCScoreboard
 
 object Scoreboard: Feature("Draws a custom scoreboard instead of the vanilla one.") {
     private val hideServerId by ToggleSetting("Hide Server ID").withDescription("Hides the 'm151AM' text from the scoreboard")
+    private val catgirlBg by ToggleSetting("Catgirl background").withDescription("Requires catgirl feature to be enabled")
     private val backgroundOpacity by SliderSetting("Background Opacity", 75, 0, 100, 1, "%").withDescription("The opacity of the scoreboard background. 0% is transparent, 100% is opaque.")
 
     private var needsUpdate = true
@@ -48,7 +50,8 @@ object Scoreboard: Feature("Draws a custom scoreboard instead of the vanilla one
             val padding = 8
             val backgroundAlpha = (backgroundOpacity.value / 100f * 255).toInt()
 
-            if (! Catgirls.drawScoreboardBg(
+            if (! catgirlBg.value|| ! Catgirls.fetchCatgirlBg(
+                "scoreboard",
                 ctx,
                 xOffset.toInt(),
                 yOffset.toInt(),
@@ -100,6 +103,8 @@ object Scoreboard: Feature("Draws a custom scoreboard instead of the vanilla one
         hud.x = 200f
         hud.y = 200f
         hudElements.add(hud)
+
+        register<WorldChangeEvent> { if (catgirlBg.value) Catgirls.refreshBg("scoreboard") }
 
         register<MainThreadPacketReceivedEvent.Post> {
             if (

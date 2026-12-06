@@ -3,9 +3,7 @@ package com.github.noamm9.features.impl.visual
 import com.github.noamm9.NoammAddons
 import com.github.noamm9.config.types.ButtonSetting
 import com.github.noamm9.config.types.SliderSetting
-import com.github.noamm9.config.types.ToggleSetting
 import com.github.noamm9.event.impl.RenderOverlayEvent
-import com.github.noamm9.event.impl.WorldChangeEvent
 import com.github.noamm9.features.Feature
 import com.github.noamm9.utils.ThreadUtils
 import com.github.noamm9.utils.network.WebUtils
@@ -28,15 +26,19 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
     private var imgH = 1
     private var hideAt = 0L
 
-    private val BG_ID = Identifier.fromNamespaceAndPath(NoammAddons.MOD_ID, "catgirl_scoreboard_bg")
-    private var scoreboardBgW = 0
-    private var scoreboardBgH = 0
-    private var scoreboardBgLoading = false
+    private class Bg(val id: Identifier) {
+        var w = 0
+        var h = 0
+        var loading = false
+    }
+    private val bgs = mutableMapOf<String, Bg>()
+    private fun bgOf(key: String) = bgs.getOrPut(key) {
+        Bg(Identifier.fromNamespaceAndPath(NoammAddons.MOD_ID, "catgirl_bg_$key"))
+    }
 
     val opacity by SliderSetting("Opacity", 70, 0, 100, 5, "%")
     val duration by SliderSetting("Duration", 3, 1, 30, 1, "s")
     val trigger by ButtonSetting("Trigger manually") { fetch() }
-    val scoreboardBg by ToggleSetting("Scoreboard background").withDescription("Uses the scoreboard's opacity")
 
     private suspend fun download(): NativeImage {
         val json = WebUtils.getAs<JsonObject>("https://nekos.best/api/v2/neko").getOrThrow()
@@ -45,28 +47,38 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
         return NativeImage.read(bytes.inputStream())
     }
 
-    private fun fetchBg() {
-        scoreboardBgLoading = true
+    // Requests a new catgirl image for key
+    // The old one stays put until a new one arrives/fails so theres no state where there isn't a catgirl bg available for said key
+    fun refreshBg(key: String) {
+        if (! enabled) return
+        val bg = bgOf(key)
+        if (bg.loading) return
+        bg.loading = true
+
         ThreadUtils.async {
-            val image = download()
+            val image = runCatching { download() }.getOrNull()
             mc.submit {
-                mc.textureManager.register(BG_ID, DynamicTexture({ "CATGIRL_SCOREBOARD_BG" }, image))
-                scoreboardBgH = image.height
-                scoreboardBgW = image.width
+                if (image != null) {
+                    mc.textureManager.register(bg.id, DynamicTexture({ "CATGIRL_BG_$key" }, image))
+                    bg.w = image.width
+                    bg.h = image.height
+                }
+                bg.loading = false
             }
         }
     }
 
-    fun drawScoreboardBg(ctx: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, color: Color): Boolean {
-        if (! enabled || ! scoreboardBg.value) return false
-        if (scoreboardBgW == 0) {
-            if (! scoreboardBgLoading) fetchBg()
-            return false
-        }
+    // Draws a unique catgirl image using key over the rect
+    // Returns false if nothing was drawn
+    fun fetchCatgirlBg(key: String, ctx: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, color: Color): Boolean {
+        if (! enabled) return false
+        val bg = bgOf(key)
+        if (bg.w == 0) refreshBg(key) // first use
+        if (bg.h == 0) return false
 
-        val scale = maxOf(w.toFloat() / scoreboardBgW, h.toFloat() / scoreboardBgH)
-        val scaledW = (scoreboardBgW * scale).toInt().coerceAtLeast(w)
-        val scaledH = (scoreboardBgH * scale).toInt().coerceAtLeast(h)
+        val scale = maxOf(w.toFloat() / bg.w, h.toFloat() / bg.h)
+        val scaledW = (bg.w * scale).toInt().coerceAtLeast(w)
+        val scaledH = (bg.h * scale).toInt().coerceAtLeast(h)
 
         val overflowW = scaledW - w
         val overflowH = scaledH - h
@@ -76,7 +88,7 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
 
         ctx.blit(
             RenderPipelines.GUI_TEXTURED,
-            BG_ID,
+            bg.id,
             x, y, cropW, cropH,
             w, h, scaledW, scaledH,
             color.rgb
@@ -93,11 +105,6 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
             mc.textureManager.register(TEXTURE_ID, DynamicTexture({ "CATGIRL" }, image))
             hideAt = System.currentTimeMillis() + duration.value * 1000L
         }
-    }
-
-    private val worldChange = register<WorldChangeEvent> {
-        scoreboardBgW = 0
-        scoreboardBgLoading = false
     }
 
     private val overlay = register<RenderOverlayEvent> {
