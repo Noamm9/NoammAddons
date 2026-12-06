@@ -59,7 +59,8 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
         ThreadUtils.async {
             val image = runCatching { download() }.getOrNull()
             mc.submit {
-                if (image != null) {
+                if (image != null && bgs[key] !== bg) image.close()
+                else if (image != null) {
                     mc.textureManager.register(bg.id, DynamicTexture({ "CATGIRL_BG_$key" }, image))
                     bg.w = image.width
                     bg.h = image.height
@@ -68,6 +69,14 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
             }
         }
     }
+
+    // Frees the texture for the key
+    fun dropBg(key: String) {
+        val bg = bgs.remove(key) ?: return
+        mc.textureManager.release(bg.id)
+    }
+
+    fun dropAllBgs() = bgs.keys.toList().forEach(::dropBg)
 
     // Draws a unique catgirl image using key over the rect
     // Returns false if nothing was drawn
@@ -123,5 +132,10 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
             w, h, w, h,
             Color.WHITE.withAlpha(opacity.value / 100f).rgb
         )
+    }
+
+    override fun onDisable() {
+        super.onDisable()
+        dropAllBgs()
     }
 }
