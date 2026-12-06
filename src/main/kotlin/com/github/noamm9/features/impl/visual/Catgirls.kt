@@ -70,7 +70,7 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
 
     // Draws a unique catgirl image using key over the rect
     // Returns false if nothing was drawn
-    fun fetchCatgirlBg(key: String, ctx: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, color: Color): Boolean {
+    fun drawBg(key: String, ctx: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, color: Color): Boolean {
         if (! enabled) return false
         val bg = bgOf(key)
         if (bg.w == 0) refreshBg(key) // first use
@@ -81,7 +81,6 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
         val scaledH = (bg.h * scale).toInt().coerceAtLeast(h)
 
         val overflowW = scaledW - w
-        val overflowH = scaledH - h
 
         val cropW = (overflowW / 2).toFloat() // equal crop from left and right (horizontally centered)
         val cropH = 0f // crop from bottom (cuz the faces of catgirls are usually at top)

@@ -50,7 +50,7 @@ object Scoreboard: Feature("Draws a custom scoreboard instead of the vanilla one
             val padding = 8
             val backgroundAlpha = (backgroundOpacity.value / 100f * 255).toInt()
 
-            if (! catgirlBg.value|| ! Catgirls.fetchCatgirlBg(
+            if (! catgirlBg.value|| ! Catgirls.drawBg(
                 "scoreboard",
                 ctx,
                 xOffset.toInt(),
