@@ -50,18 +50,16 @@ object Scoreboard: Feature("Draws a custom scoreboard instead of the vanilla one
             val padding = 8
             val backgroundAlpha = (backgroundOpacity.value / 100f * 255).toInt()
 
-            if (! catgirlBg.value) Catgirls.dropBg("scoreboard")
-            if (! catgirlBg.value || ! Catgirls.drawBg(
+            val drewCatgirlBg = catgirlBg.value && Catgirls.drawBg(
                 "scoreboard",
                 ctx,
-                xOffset.toInt(),
-                yOffset.toInt(),
-                boxWidth.toInt(),
-                boxHeight.toInt(),
+                xOffset.toInt(), yOffset.toInt(),
+                boxWidth.toInt(), boxHeight.toInt(),
                 Color.WHITE.withAlpha(backgroundAlpha)
-            )) {
-                ctx.drawRect(xOffset, yOffset, boxWidth, boxHeight, Color(15, 15, 15, backgroundAlpha))
-            }
+            )
+            if (! catgirlBg.value) Catgirls.dropBg("scoreboard")
+            if (! drewCatgirlBg) ctx.drawRect(xOffset, yOffset, boxWidth, boxHeight, Color(15, 15, 15, backgroundAlpha))
+
             ctx.drawRect(xOffset, yOffset, boxWidth, 2.0, Style.accentColor)
             ctx.drawRect(xOffset - 1, yOffset - 1, boxWidth + 2.0, boxHeight + 2.0, Color.WHITE.withAlpha(backgroundAlpha * 20 / 190))
 
