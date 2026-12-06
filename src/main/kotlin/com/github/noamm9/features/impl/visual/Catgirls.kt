@@ -37,7 +37,7 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
             imgW = image.width
             imgH = image.height
             mc.textureManager.register(TEXTURE_ID, DynamicTexture({ "CATGIRL" }, image))
-            hideAt = System.currentTimeMillis() + duration * 1000
+            hideAt = System.currentTimeMillis() + duration.value * 1000L
         }
     }
 
@@ -55,7 +55,7 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
             TEXTURE_ID,
             (sw - w) / 2, (sh - h) / 2, 0f, 0f,
             w, h, w, h,
-            ((opacity * 255 / 100).toInt() shl 24) or 0xFFFFFF
+            ((opacity.value * 255 / 100).toInt() shl 24) or 0xFFFFFF
         )
     }
 }
