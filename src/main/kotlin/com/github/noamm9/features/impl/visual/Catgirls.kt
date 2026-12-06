@@ -30,6 +30,7 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
         var w = 0
         var h = 0
         var loading = false
+        var retryLoadingTime = 0L
     }
     private val bgs = mutableMapOf<String, Bg>()
     private fun bgOf(key: String) = bgs.getOrPut(key) {
@@ -62,7 +63,7 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
                     mc.textureManager.register(bg.id, DynamicTexture({ "CATGIRL_BG_$key" }, image))
                     bg.w = image.width
                     bg.h = image.height
-                }
+                } else bg.retryLoadingTime = System.currentTimeMillis() + 10_000
                 bg.loading = false
             }
         }
@@ -73,7 +74,7 @@ object Catgirls: Feature("Shows a random catgirl on screen") {
     fun drawBg(key: String, ctx: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, color: Color): Boolean {
         if (! enabled) return false
         val bg = bgOf(key)
-        if (bg.w == 0) refreshBg(key) // first use
+        if (bg.w == 0 && System.currentTimeMillis() > bg.retryLoadingTime) refreshBg(key) // first use
         if (bg.h == 0) return false
 
         val scale = maxOf(w.toFloat() / bg.w, h.toFloat() / bg.h)
