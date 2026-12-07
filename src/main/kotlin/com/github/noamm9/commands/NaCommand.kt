@@ -22,6 +22,7 @@ import com.mojang.brigadier.context.CommandContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
+import net.minecraft.client.KeyMapping
 import net.minecraft.network.chat.Component
 
 object NaCommand: ICommandProvider {
@@ -226,6 +227,25 @@ object NaCommand: ICommandProvider {
                 }
             }
         }
+
+        literal("holdclick") {
+            runs { ChatUtils.modMessage("§cInvalid Usage: §f/na holdclick <left|right>") }
+
+            fun toggleHold(key: KeyMapping, name: String) {
+                key.isDown = ! key.isDown
+                ChatUtils.modMessage(if (key.isDown) "§aHolding $name click" else "§cReleased $name click")
+            }
+
+            literal("left") {
+                description("Toggles holding left click")
+                runs { toggleHold(NoammAddons.mc.options.keyAttack, "left") }
+            }
+
+            literal("right") {
+                description("Toggles holding right click")
+                runs { toggleHold(NoammAddons.mc.options.keyUse, "right") }
+            }
+        }
         //#endif
     }
 
@@ -250,7 +270,7 @@ object NaCommand: ICommandProvider {
             description("Refills ${sackName.replace('_', ' ')} from sacks")
             runs { refill(itemId, sackName, defaultAmount) }
             argument("amount", IntegerArgumentType.integer()) {
-                runs { refill(itemId, sackName, IntegerArgumentType.getInteger(it,"amount")) }
+                runs { refill(itemId, sackName, IntegerArgumentType.getInteger(it, "amount")) }
             }
         }
     }
