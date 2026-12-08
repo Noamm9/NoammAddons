@@ -10,7 +10,6 @@ import com.github.noamm9.utils.containsOneOf
 import com.github.noamm9.utils.location.LocationUtils
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket
-import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.decoration.ArmorStand
 import java.util.*
 import kotlin.jvm.optionals.getOrNull
@@ -41,7 +40,7 @@ object DamageSplash: Feature("Reformat Skyblock's Damage Indicators.") {
                 val inBoss = LocationUtils.inBoss && disableinBoss.value
 
                 if (hide || inClear || inBoss) {
-                    entity.remove(Entity.RemovalReason.DISCARDED)
+                    entity.isInvisible = true
                     event.isCanceled = true
                     return@register
                 }
