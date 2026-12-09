@@ -2,7 +2,7 @@ package com.github.noamm9.mixin;
 
 import com.github.noamm9.compat.RenderKt;
 import com.github.noamm9.features.impl.visual.Animations;
-import com.github.noamm9.utils.items.ItemUtils;
+import com.github.noamm9.utils.PlayerUtils;import com.github.noamm9.utils.items.ItemUtils;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -24,7 +24,6 @@ import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
 //?}
-
 //? if <26.3 {
 /*import org.joml.Quaternionfc;
 import org.spongepowered.asm.mixin.Shadow;
@@ -45,7 +44,7 @@ public abstract class MixinItemInHandRenderer {
     *///?}
 
     @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
-    //~ if <26.3 'PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, ' -> 'AbstractClientPlayer player, '
+        //~ if <26.3 'PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, ' -> 'AbstractClientPlayer player, '
     private void onBeforeRenderItem(PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float f, float g, InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, CallbackInfo ci) {
         if (! Animations.INSTANCE.enabled) return;
         if (itemStack.isEmpty()) return;
@@ -60,15 +59,16 @@ public abstract class MixinItemInHandRenderer {
     }
 
     @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), ordinal = 2, argsOnly = true)
-    //~ if <26.3 '(float attack, @Local(argsOnly = true) FirstPersonHandsAndItemsRenderState state)' -> '(float attack)'
+        //~ if <26.3 '(float attack, @Local(argsOnly = true) FirstPersonHandsAndItemsRenderState state)' -> '(float attack)'
     private float modifySwingProgress(float attack, @Local(argsOnly = true) FirstPersonHandsAndItemsRenderState state) {
         if (! Animations.INSTANCE.enabled) return attack;
         if (Animations.getDisableSwingAnimation().getValue()) {
             //~ if <26.3 '(state.mainHandItem)' -> '(mainHandItem)'
-            boolean isTerminator = ItemUtils.INSTANCE.getSkyblockId(state.mainHandItem).equals("TERMINATOR");
+            boolean isTerminator = PlayerUtils.terminatorsIds.contains(ItemUtils.INSTANCE.getSkyblockId(state.mainHandItem));
             if (Animations.getTerminatorOnly().getValue()) {
                 if (isTerminator) return 1f;
-            } else return 1f;
+            }
+            else return 1f;
         }
 
         return attack;
@@ -76,7 +76,7 @@ public abstract class MixinItemInHandRenderer {
 
     //~ if <26.3 'item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V' -> 'ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V'
     @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
-    //~ if <26.3 'PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, ' -> 'AbstractClientPlayer player, '
+        //~ if <26.3 'PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, ' -> 'AbstractClientPlayer player, '
     private void onRenderItem(PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float frameInterp, float xRot, InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, CallbackInfo ci) {
         if (! Animations.INSTANCE.enabled) return;
 
@@ -121,7 +121,7 @@ public abstract class MixinItemInHandRenderer {
 
     //~ if <26.3 'rotateDegrees(Lcom/mojang/math/Axis;F)V' -> 'mulPose(Lorg/joml/Quaternionfc;)V'
     @WrapWithCondition(method = "submitHandsWithItems", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;rotateDegrees(Lcom/mojang/math/Axis;F)V"))
-    //~ if <26.3 'Axis axis, float angle)' -> 'Quaternionfc by)'
+        //~ if <26.3 'Axis axis, float angle)' -> 'Quaternionfc by)'
     private boolean disableHandMove(PoseStack instance, Axis axis, float angle) {
         return ! (Animations.INSTANCE.enabled && Animations.getDisableHandMove().getValue());
     }

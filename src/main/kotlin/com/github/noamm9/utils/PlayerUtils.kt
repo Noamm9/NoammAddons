@@ -200,6 +200,7 @@ object PlayerUtils: ISelfInit, Shortcuts {
     }
 
     private val rodSwapBlacklist = setOf("SOUL_WHIP", "FLAMING_FLAY", "GRAPPLING_HOOK")
+    @JvmField val terminatorsIds = setOf("STARRED_TERMINATOR", "TERMINATOR")
 
     suspend fun rodSwap() {
         val found = findHotbarSlot { it.item == Items.FISHING_ROD && it.skyblockId !in rodSwapBlacklist } ?: return modMessage("&cNo Fishing Rod found in hotbar!")

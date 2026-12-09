@@ -30,7 +30,7 @@ object TermAutoClicker: Feature(name = "Term AC", description = "Automatically u
             if (mc.gui.screen() != null) return@register
             if (! mc.options.keyUse.isDown) return@register
             if (player.isUsingItem) return@register
-            if (player.mainHandItem.skyblockId != "TERMINATOR") return@register
+            if (player.mainHandItem.skyblockId !in PlayerUtils.terminatorsIds) return@register
             if (rendTerm.value && "ultimate_rend" in player.mainHandItem.customData.getCompoundOrEmpty("enchantments").keySet()) return@register
             if (! LocationUtils.inBoss) PlayerUtils.getSelectionBlock()?.let { pos ->
                 if (DungeonUtils.isSecret(pos)) return@register

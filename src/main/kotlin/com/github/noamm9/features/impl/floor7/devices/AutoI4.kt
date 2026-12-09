@@ -348,7 +348,7 @@ object AutoI4: Feature("Fully Automated I4") {
         queue(4, false, ::saveLeap)
     }
 
-    private fun holdTerm() = PlayerUtils.findHotbarSlot { it.skyblockId == "TERMINATOR" }?.let(PlayerUtils::swapToSlot)
+    private fun holdTerm() = PlayerUtils.findHotbarSlot { it.skyblockId in PlayerUtils.terminatorsIds }?.let(PlayerUtils::swapToSlot)
     private fun resetDebuff() = run { if (debuffTimer.getAndSet(- 1) in LB_POOL_TICK .. GOLDOR_START_TICKS - releaseTick.value) mc.options.keyUse.isDown = false }
 
     private fun reset() {
