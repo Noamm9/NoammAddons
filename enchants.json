@@ -54,6 +54,12 @@
       "maxLevel": 5,
       "nbtName": "bug_blender"
     },
+    "butcher": {
+      "goodLevel": 5,
+      "loreName": "Butcher",
+      "maxLevel": 7,
+      "nbtName": "butcher"
+    },
     "caster": {
       "goodLevel": 5,
       "loreName": "Caster",
@@ -324,12 +330,6 @@
       "maxLevel": 7,
       "nbtName": "looting_new"
     },
-    "luck": {
-      "goodLevel": 5,
-      "loreName": "Luck",
-      "maxLevel": 7,
-      "nbtName": "luck"
-    },
     "luck of the sea": {
       "goodLevel": 5,
       "loreName": "Luck Of The Sea",
@@ -522,12 +522,6 @@
       "maxLevel": 5,
       "nbtName": "smarty_pants"
     },
-    "smelting touch": {
-      "goodLevel": 1,
-      "loreName": "Smelting Touch",
-      "maxLevel": 1,
-      "nbtName": "smelting_touch"
-    },
     "smite": {
       "goodLevel": 5,
       "loreName": "Smite",
@@ -555,7 +549,7 @@
     "stealth": {
       "goodLevel": 0,
       "loreName": "Stealth",
-      "maxLevel": 1,
+      "maxLevel": 6,
       "nbtName": "stealth"
     },
     "strong vitality": {
@@ -569,12 +563,6 @@
       "loreName": "Sugar Rush",
       "maxLevel": 3,
       "nbtName": "sugar_rush"
-    },
-    "sunder": {
-      "goodLevel": 0,
-      "loreName": "Sunder",
-      "maxLevel": 6,
-      "nbtName": "sunder"
     },
     "tabasco": {
       "goodLevel": 0,
