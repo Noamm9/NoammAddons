@@ -124,7 +124,7 @@ object TrevorHelper: Feature("Helper features for Trevor the Trapper on the Farm
                 if (autoCall.value) ThreadUtils.scheduledTaskServer(cooldown - (callOff.value * 20)) {
                     ChatUtils.sendCommand("call trevor")
                 }
-                reset()
+                reset(false)
             }
 
             if (! autoAccept.value) return@register
@@ -137,10 +137,10 @@ object TrevorHelper: Feature("Helper features for Trevor the Trapper on the Farm
         register<TickEvent.Server> { if (cooldown > 0L) cooldown -- }
     }
 
-    private fun reset() {
+    private fun reset(hard: Boolean = true) {
+        if (hard) cooldown = 0L
         mobRarity = null
         mobArea = null
-        cooldown = 0L
     }
 
     private fun LivingEntity.serverMaxHealth(): Float {
