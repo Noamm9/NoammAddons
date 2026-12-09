@@ -54,8 +54,7 @@ object TrevorHelper: Feature("Helper features for Trevor the Trapper on the Farm
     private val colorEndangered by ColorSetting("Endangered color", Color(203, 166, 247), false)
     private val colorElusive by ColorSetting("Elusive color", Color(249, 226, 175), false)
 
-    private val startRegex = Regex("\\[NPC] Trevor: You can find your (?<rarity>.*) animal near the (?<location>.*)\\.")
-
+    private val startRegex = Regex("\\[NPC] Trevor: You can find your (?<rarity>.*) animal near the \uE067 (?<location>.*)\\.")
     private var mobRarity: Rarity? = null
     private var mobArea: MobArea? = null
     private var cooldown = 0L
