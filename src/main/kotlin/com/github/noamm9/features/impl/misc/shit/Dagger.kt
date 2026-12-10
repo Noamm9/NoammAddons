@@ -4,8 +4,8 @@ import com.github.noamm9.utils.items.ItemUtils.skyblockId
 import net.minecraft.world.item.ItemStack
 
 enum class Dagger(val displayName: String, val skyblockIds: Set<String>, val shields: List<HellionShield>, var updated: Boolean = false) {
-    TWILIGHT("Twilight Dagger", setOf("HEARTMAW_DAGGER", "BURSTMAW_DAGGER", "MAWDUST_DAGGER"), listOf(HellionShield.SPIRIT, HellionShield.CRYSTAL)),
-    FIREDUST("Firedust Dagger", setOf("HEARTFIRE_DAGGER", "BURSTFIRE_DAGGER", "FIREDUST_DAGGER"), listOf(HellionShield.ASHEN, HellionShield.AURIC));
+    TWILIGHT("Twilight Dagger", setOf("STARRED_HEARTMAW_DAGGER", "HEARTMAW_DAGGER", "BURSTMAW_DAGGER", "MAWDUST_DAGGER"), listOf(HellionShield.SPIRIT, HellionShield.CRYSTAL)),
+    FIREDUST("Firedust Dagger", setOf("STARRED_HEARTFIRE_DAGGER", "HEARTFIRE_DAGGER", "BURSTFIRE_DAGGER", "FIREDUST_DAGGER"), listOf(HellionShield.ASHEN, HellionShield.AURIC));
 
     fun other(): Dagger = if (this == TWILIGHT) FIREDUST else TWILIGHT
     fun activeShield(): HellionShield = shields.firstOrNull { it.active } ?: shields[0]
