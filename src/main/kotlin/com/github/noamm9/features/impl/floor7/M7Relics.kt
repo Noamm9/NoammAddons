@@ -49,12 +49,12 @@ object M7Relics: Feature(name = "M7 Relics", description = "A bunch of M7 Relics
     private val relicPickUpRegex = Regex("^(\\w{3,16}) picked the Corrupted (\\w{3,6}) Relic!$")
     private val relicTimes = mutableListOf<RelicEntry>()
     private var spawnTimerTicks: Long = 0
-    private var p5StartTime = 0L
 
     private data class RelicEntry(
         val relic: WitherRelic,
         val player: String,
-        val pickupTimeMs: Long,
+        val pickupTick: Long,
+        val pickupDelaySeconds: Double?,
         var placeTimeSeconds: Double = 0.0,
         var isPlaced: Boolean = false,
         var isPB: Boolean = false
@@ -62,7 +62,6 @@ object M7Relics: Feature(name = "M7 Relics", description = "A bunch of M7 Relics
 
     override fun init() {
         register<WorldChangeEvent> {
-            p5StartTime = 0L
             spawnTimerTicks = 0
             relicTimes.clear()
             //#if CHEAT
@@ -85,8 +84,7 @@ object M7Relics: Feature(name = "M7 Relics", description = "A bunch of M7 Relics
 
         register<DungeonEvent.NecronDeathEvent> {
             if (! isMasterMode) return@register
-            p5StartTime = DungeonListener.currentTime
-            if (relicSpawnTimer.value) spawnTimerTicks = DungeonListener.currentTime + 61
+            spawnTimerTicks = DungeonListener.currentTime + 61
         }
 
         register<ChatMessageEvent> {
@@ -96,7 +94,8 @@ object M7Relics: Feature(name = "M7 Relics", description = "A bunch of M7 Relics
 
             relicPickUpRegex.find(event.unformattedText)?.destructured?.let { (player, relicType) ->
                 val relic = WitherRelic.fromName("Corrupted $relicType Relic") ?: return@register
-                relicTimes.add(RelicEntry(relic, player, System.currentTimeMillis()))
+                val pickupDelay = ((DungeonListener.currentTime - spawnTimerTicks) / 20.0).toFixed(2).toDouble()
+                relicTimes.add(RelicEntry(relic, player, DungeonListener.currentTime, pickupDelay))
             }
         }
 
@@ -119,8 +118,8 @@ object M7Relics: Feature(name = "M7 Relics", description = "A bunch of M7 Relics
 
             for (entity in relicStands) for (entry in activeRelics) {
                 if (! isEntityAtCauldron(entity.position(), entry.relic)) continue
-                val currentTime = (DungeonListener.currentTime - p5StartTime) / 20.0
-                entry.placeTimeSeconds = currentTime.toFixed(2).toDouble()
+                val placeTime = (DungeonListener.currentTime - entry.pickupTick) / 20.0
+                entry.placeTimeSeconds = placeTime.toFixed(2).toDouble()
                 entry.isPlaced = true
 
                 if (entry.player != mc.user.name) continue
@@ -133,8 +132,9 @@ object M7Relics: Feature(name = "M7 Relics", description = "A bunch of M7 Relics
 
             if (relicTimes.size == 5 && relicTimes.all { it.isPlaced }) {
                 relicTimes.sortedBy { it.placeTimeSeconds }.forEach { entry ->
-                    val pbSuffix = if (entry.isPB) " §d§l(PB)" else ""
-                    ChatUtils.modMessage("${entry.relic.coloredName} §aRelic placed in §e${entry.placeTimeSeconds}s§a.$pbSuffix")
+                    val pbSuffix = if (entry.isPB) " §d§lPB!" else ""
+                    val pickupSuffix = entry.pickupDelaySeconds?.let { " §7(pickup ${it}s)" }.orEmpty()
+                    ChatUtils.modMessage("${entry.relic.coloredName} §aRelic placed in §e${entry.placeTimeSeconds}s§a.$pickupSuffix$pbSuffix")
                 }
                 relicTimes.clear()
             }
