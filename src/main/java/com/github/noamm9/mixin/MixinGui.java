@@ -10,10 +10,13 @@ import com.github.noamm9.features.impl.misc.Tweaks;
 import com.github.noamm9.features.impl.visual.*;
 import com.github.noamm9.utils.ChatUtils;
 import com.github.noamm9.utils.location.LocationUtils;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.*;
+import net.minecraft.client.gui.contextualbar.ContextualBar;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -24,10 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Hud.class)
 public abstract class MixinGui {
-    @Shadow
-    @Final
-    private Minecraft minecraft;
-
+    @Shadow @Final private Minecraft minecraft;
     @Shadow @Nullable private Component title;
     @Shadow @Nullable private Component subtitle;
 
@@ -44,6 +44,30 @@ public abstract class MixinGui {
     @Inject(method = "extractFood", at = @At("HEAD"), cancellable = true)
     public void renderFood(GuiGraphicsExtractor graphics, Player player, int yLineBase, int xRight, CallbackInfo ci) {
         if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideFoodbar().getValue()) ci.cancel();
+    }
+
+    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+    private void aaaaa(ContextualBar instance, GuiGraphicsExtractor guiGraphicsExtractor, DeltaTracker deltaTracker, Operation<Void> original) {
+        if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue()) return;
+        original.call(instance, guiGraphicsExtractor, deltaTracker);
+    }
+
+    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractExperienceLevel(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I)V"))
+    private void bbbbb(GuiGraphicsExtractor graphics, Font font, int experienceLevel, Operation<Void> original) {
+        if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue() && ! PlayerHud.getKeepXpLevel().getValue()) return;
+        original.call(graphics, font, experienceLevel);
+    }
+
+    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+    private void ccccc(ContextualBar instance, GuiGraphicsExtractor guiGraphicsExtractor, DeltaTracker deltaTracker, Operation<Void> original) {
+        if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue()) return;
+        original.call(instance, guiGraphicsExtractor, deltaTracker);
+    }
+
+    @ModifyExpressionValue(method = { "extractPlayerHealth", "extractVehicleHealth" }, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;guiHeight()I"))
+    private int onStatBarsGuiHeight(int original) {
+        if (! PlayerHud.INSTANCE.enabled || ! PlayerHud.getHideXpbar().getValue()) return original;
+        return original + ContextualBar.HEIGHT;
     }
 
     @Inject(method = "extractTitle", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix3x2fStack;scale(FF)Lorg/joml/Matrix3x2f;", ordinal = 0, shift = At.Shift.AFTER))

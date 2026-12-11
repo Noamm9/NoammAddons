@@ -45,6 +45,8 @@ object PlayerHud: Feature(name = "Player HUD", description = "Displays your stat
     @JvmStatic val hideFoodbar by ToggleSetting("Hide Food bar").withDescription("Hides the food bar.").section("Extras")
     @JvmStatic val hideHealthbar by ToggleSetting("Hide Health bar").withDescription("Hides the health bar.")
     @JvmStatic val hideArmorbar by ToggleSetting("Hide Armor bar").withDescription("Hides the defense bar.").hideIf { hideHealthbar.value }
+    @JvmStatic val hideXpbar by ToggleSetting("Hide XP bar").withDescription("Hides the experience bar and moves the health, armor and food bars down into its space.")
+    @JvmStatic val keepXpLevel by ToggleSetting("Keep XP Level").withDescription("Keeps drawing the experience level number.").hideIf { ! hideXpbar.value }
 
     private val trailingGapRegex = Regex("(?:\\s|§.)+$")
     private val leadingGapRegex = Regex("^((?:§.)*)\\s+")
