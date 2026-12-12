@@ -5,6 +5,7 @@ import com.github.noamm9.config.ConfigManager
 import com.github.noamm9.event.EventBus
 import com.github.noamm9.event.impl.ChatMessageEvent
 import com.github.noamm9.event.impl.NoammDebugFlagEvent
+import com.github.noamm9.features.FeatureManager
 import com.github.noamm9.features.impl.dev.UpdateChecker
 import com.github.noamm9.features.impl.dungeon.leapmenu.LeapMenu
 import com.github.noamm9.init.types.ICommandProvider
@@ -163,6 +164,7 @@ object NaCommand: ICommandProvider {
                     }
                 }
             }
+
             literal("create") {
                 argument("config", StringArgumentType.string()) {
                     runs {
@@ -171,12 +173,27 @@ object NaCommand: ICommandProvider {
                     }
                 }
             }
+
             literal("delete") {
                 argument("config", StringArgumentType.string()) {
                     suggests { ConfigManager.getConfigs().keys }
                     runs {
                         val configName = StringArgumentType.getString(it, "config").removeSuffix(".json")
                         ConfigManager.deleteConfig(configName)
+                    }
+                }
+            }
+
+            literal("toggle") {
+                argument("feature", StringArgumentType.greedyString()) {
+                    description("Toggles a feature on or off")
+                    suggests { FeatureManager.features.map { it.name } }
+                    runs {
+                        val featureName = StringArgumentType.getString(it, "feature")
+                        val feature = FeatureManager.features.find { it.name.equals(featureName, true) } ?: return@runs ChatUtils.modMessage("§cFeature not found: §f$featureName")
+                        feature.toggle()
+                        ConfigManager.save()
+                        ChatUtils.modMessage(if (feature.enabled) "§aEnabled §b${feature.name}" else "§cDisabled §b${feature.name}")
                     }
                 }
             }
