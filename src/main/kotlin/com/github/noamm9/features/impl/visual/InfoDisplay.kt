@@ -57,17 +57,19 @@ object InfoDisplay: Feature("Displays the system time, clicks per second, FPS, a
         }
 
         hudElement("CPS Display", { cpsDisplay.value }) { ctx, _ ->
+            val leftCps = getCps(leftClicks).toString()
             val comp = Component.empty().apply {
                 if (cpsLabelPosition.value == 1) append(Component.literal("CPS ").withColor(cpsLabelColor.value.rgb))
-                append(Component.literal(getCps(leftClicks).toString()).withColor(cpsNumberColor.value.rgb))
+                append(Component.literal(leftCps).withColor(cpsNumberColor.value.rgb))
                 append(Component.literal(" | ").withColor(cpsSeparatorColor.value.rgb))
                 append(Component.literal(getCps(rightClicks).toString()).withColor(cpsNumberColor.value.rgb))
                 if (cpsLabelPosition.value == 0) append(Component.literal(" CPS").withColor(cpsLabelColor.value.rgb))
             }
 
-            ctx.text(mc.font, comp, 2, 2, - 1)
+            val offset = (mc.font.width("00") - mc.font.width(leftCps)).coerceAtLeast(0)
+            ctx.text(mc.font, comp, 2 + offset, 2, - 1)
 
-            return@hudElement mc.font.width(comp) + 4 to 11
+            return@hudElement mc.font.width(comp) + offset + 4 to 11
         }
 
         hudElement("FpsDisplay", { fpsDisplay.value }) { ctx, _ ->
