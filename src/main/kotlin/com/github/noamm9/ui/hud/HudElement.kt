@@ -28,6 +28,13 @@ abstract class HudElement {
 
     var isDragging = false
 
+    fun reset() {
+        x = defaultX
+        y = defaultY
+        scale = defaultScale
+        defaults.invoke(this)
+    }
+
     abstract fun draw(ctx: GuiGraphicsExtractor, example: Boolean): Pair<Number, Number>
 
     data class Bounds(val left: Float, val top: Float, val right: Float, val bottom: Float) {

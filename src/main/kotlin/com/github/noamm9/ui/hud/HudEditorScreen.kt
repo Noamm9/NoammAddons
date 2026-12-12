@@ -100,12 +100,7 @@ class HudEditorScreen: Screen(Component.literal("HudEditor")) {
             }
             resetConfirmed = false
             button.message = Component.literal("§cReset")
-            FeatureManager.hudElements.forEach {
-                it.x = HudElement.defaultX
-                it.y = HudElement.defaultY
-                it.scale = HudElement.defaultScale
-                it.defaults.invoke(it)
-            }
+            FeatureManager.hudElements.forEach(HudElement::reset)
         })
     }
 
