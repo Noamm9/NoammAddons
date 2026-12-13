@@ -50,24 +50,37 @@ object InfoDisplay: Feature("Displays the system time, clicks per second, FPS, a
                 twelveHour.value -> if (seconds.value) clockFormatSeconds12 else clockFormat12
                 else -> if (seconds.value) clockFormatSeconds else clockFormat
             }
-            
+
             val text = LocalTime.now().format(format)
             ctx.drawString(text, 0, 0, clockColor.value)
             return@hudElement text.width() to 9
         }
 
-        hudElement("CPS Display", { cpsDisplay.value }) { ctx, _ ->
-            val comp = Component.empty().apply {
+        hudElement(
+            name = "CPS Display",
+            shouldDraw = { cpsDisplay.value },
+            centered = { true }
+        ) { ctx, _ ->
+            val left = Component.empty().apply {
                 if (cpsLabelPosition.value == 1) append(Component.literal("CPS ").withColor(cpsLabelColor.value.rgb))
                 append(Component.literal(getCps(leftClicks).toString()).withColor(cpsNumberColor.value.rgb))
-                append(Component.literal(" | ").withColor(cpsSeparatorColor.value.rgb))
+            }
+            val separator = Component.literal(" | ").withColor(cpsSeparatorColor.value.rgb)
+            val right = Component.empty().apply {
                 append(Component.literal(getCps(rightClicks).toString()).withColor(cpsNumberColor.value.rgb))
                 if (cpsLabelPosition.value == 0) append(Component.literal(" CPS").withColor(cpsLabelColor.value.rgb))
             }
 
-            ctx.text(mc.font, comp, 2, 2, - 1)
+            val leftWidth = mc.font.width(left)
+            val rightWidth = mc.font.width(right)
+            val separatorWidth = mc.font.width(separator)
+            val separatorX = - separatorWidth / 2
 
-            return@hudElement mc.font.width(comp) + 4 to 11
+            ctx.text(mc.font, left, separatorX - leftWidth, 0, - 1)
+            ctx.text(mc.font, separator, separatorX, 0, - 1)
+            ctx.text(mc.font, right, separatorX + separatorWidth, 0, - 1)
+
+            return@hudElement separatorWidth + 2 * maxOf(leftWidth, rightWidth) to 9
         }
 
         hudElement("FpsDisplay", { fpsDisplay.value }) { ctx, _ ->
