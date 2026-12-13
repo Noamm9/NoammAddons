@@ -31,6 +31,9 @@ object PuzzleSolvers: Feature(), IFeatureWindow {
     val phase by ToggleSetting("Phase Through Walls", true).showIf { creeper.value }
 
     val quiz by ToggleSetting("Enabled   ").section("Quiz")
+    val quizAnswerDisplay by DropdownSetting("Quiz Answer Display", 0, listOf("Message", "Highlight", "Both"))
+        .withDescription("Show a separate answer message, color the choices in chat, or do both.")
+        .showIf { quiz.value }
     val answerColor by ColorSetting("Answer Color", Color.CYAN.withAlpha(128)).showIf { quiz.value }
     val quizTimer by ToggleSetting("Quiz Timer", true).showIf { quiz.value }
     val quizBlockWrongClicks by ToggleSetting("Block Wrong Clicks", true)

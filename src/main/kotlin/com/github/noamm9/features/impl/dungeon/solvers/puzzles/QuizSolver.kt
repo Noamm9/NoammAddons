@@ -7,6 +7,7 @@ import com.github.noamm9.event.impl.PlayerInteractEvent
 import com.github.noamm9.features.impl.dungeon.solvers.PuzzleSolvers
 import com.github.noamm9.init.DataDownloader
 import com.github.noamm9.utils.ChatUtils
+import com.github.noamm9.utils.ChatUtils.removeFormatting
 import com.github.noamm9.utils.NumbersUtils.toFixed
 import com.github.noamm9.utils.ThreadUtils
 import com.github.noamm9.utils.dungeons.DungeonListener
@@ -15,7 +16,11 @@ import com.github.noamm9.utils.location.LocationUtils
 import com.github.noamm9.utils.render.world.Render3D.renderBlock
 import com.github.noamm9.utils.render.world.RenderContext
 import com.github.noamm9.utils.startsWithOneOf
+import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
+import java.util.Optional
 
 object QuizSolver: PuzzleSolver {
     override val enabled: Boolean get() = PuzzleSolvers.quiz.value
@@ -29,7 +34,7 @@ object QuizSolver: PuzzleSolver {
     private val triviaOptions = List(3) { TriviaAnswer(BlockPos.ZERO, false) }
 
     private var triviaAnswers: List<String>? = null
-    private var correctAnswer: String? = null
+    private var pendingHighlight: Pair<Component, ChatFormatting>? = null
 
     private var inQuiz = false
     private var questionsStarted = false
@@ -64,7 +69,7 @@ object QuizSolver: PuzzleSolver {
         if (message.contains("I am Oruo the Omniscient. I have lived many lives.")) {
             triviaOptions.forEach { it.isCorrect = false }
             triviaAnswers = null
-            correctAnswer = null
+            pendingHighlight = null
             questionsStarted = true
             stage = 1
             answerTime = DungeonListener.currentTime + 220
@@ -72,6 +77,7 @@ object QuizSolver: PuzzleSolver {
         }
 
         if (message.contains("2 questions left... Then you will have proven your worth to me!")) {
+            triviaAnswers = null
             stage = 2
             answerTime = DungeonListener.currentTime + 100
             triviaOptions.forEach { it.isCorrect = false }
@@ -79,6 +85,7 @@ object QuizSolver: PuzzleSolver {
         }
 
         if (message.contains("One more question!")) {
+            triviaAnswers = null
             stage = 3
             answerTime = DungeonListener.currentTime + 100
             triviaOptions.forEach { it.isCorrect = false }
@@ -92,18 +99,24 @@ object QuizSolver: PuzzleSolver {
         }
 
         if (trimmed.startsWithOneOf("ⓐ", "ⓑ", "ⓒ")) {
+            val answers = triviaAnswers ?: return
             val optionChar = trimmed[0]
-            triviaAnswers?.firstOrNull { message.endsWith(it) }?.let { matchedAnswer ->
-                correctAnswer = "$optionChar $matchedAnswer"
+            val answer = trimmed.substring(1).trim()
+            val isCorrect = answer in answers
+            val display = PuzzleSolvers.quizAnswerDisplay.value
+            if (display != 0) {
+                pendingHighlight = event.component to if (isCorrect) ChatFormatting.GREEN else ChatFormatting.RED
+            }
 
+            if (isCorrect) {
                 when (optionChar) {
                     'ⓐ' -> triviaOptions[0].isCorrect = true
                     'ⓑ' -> triviaOptions[1].isCorrect = true
                     'ⓒ' -> triviaOptions[2].isCorrect = true
                 }
 
-                ThreadUtils.scheduledTaskServer(2) {
-                    ChatUtils.modMessage("&dQuizSolver &f> &aCorrect answer is: &b${"$optionChar $matchedAnswer"}")
+                if (display != 1) ThreadUtils.scheduledTaskServer(2) {
+                    ChatUtils.modMessage("&dQuizSolver &f> &aCorrect answer is: &b$optionChar $answer")
                 }
             }
             return
@@ -119,6 +132,20 @@ object QuizSolver: PuzzleSolver {
         }
 
         if (newAnswers != null) triviaAnswers = newAnswers
+    }
+
+    fun highlightForDisplay(message: Component): Component {
+        val (original, color) = pendingHighlight ?: return message
+        // Only decorate the same server message that the solver recognized.
+        if (message !== original) return message
+        pendingHighlight = null
+
+        val result = Component.empty()
+        message.visit({ style, text ->
+            result.append(Component.literal(text.removeFormatting()).setStyle(style.withColor(color)))
+            Optional.empty<String>()
+        }, Style.EMPTY)
+        return result
     }
 
     override fun onInteract(event: PlayerInteractEvent.RIGHT_CLICK.BLOCK) {
@@ -144,7 +171,7 @@ object QuizSolver: PuzzleSolver {
         inQuiz = false
         triviaOptions.forEach { it.isCorrect = false }
         triviaAnswers = null
-        correctAnswer = null
+        pendingHighlight = null
         answerTime = - 1
         stage = 0
     }
