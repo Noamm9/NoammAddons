@@ -31,6 +31,9 @@ object PuzzleSolvers: Feature(), IFeatureWindow {
     val phase by ToggleSetting("Phase Through Walls", true).showIf { creeper.value }
 
     val quiz by ToggleSetting("Enabled   ").section("Quiz")
+    val quizAnswerDisplay by DropdownSetting("Answer Display", 0, listOf("Message", "Highlight", "Both"))
+        .withDescription("Sends the correct answer in chat, colors the options in chat, or both.")
+        .showIf { quiz.value }
     val answerColor by ColorSetting("Answer Color", Color.CYAN.withAlpha(128)).showIf { quiz.value }
     val quizTimer by ToggleSetting("Quiz Timer", true).showIf { quiz.value }
     val quizBlockWrongClicks by ToggleSetting("Block Wrong Clicks", true)
@@ -96,6 +99,7 @@ object PuzzleSolvers: Feature(), IFeatureWindow {
         register<DungeonEvent.RoomEvent.onEnter> { puzzles.forEach { if (it.enabled && ! inBoss) it.onRoomEnter(event) } }
         register<RenderWorldEvent> { puzzles.forEach { if (it.enabled) it.onRenderWorld(event.ctx) } }
         register<CheckEntityGlowEvent> { if (BlazeSolver.enabled) BlazeSolver.onEntityGlow(event) }
+        register<PrintMessageEvent> { if (QuizSolver.enabled) QuizSolver.onPrintMessage(event) }
         register<DungeonEvent.RoomEvent.onExit> { puzzles.forEach { if (it.enabled) it.onRoomExit() } }
         register<ChatMessageEvent> { puzzles.forEach { if (it.enabled) it.onChat(event) } }
         register<TickEvent.Server> { puzzles.forEach { if (it.enabled) it.onTick() } }
