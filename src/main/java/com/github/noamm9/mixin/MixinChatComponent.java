@@ -3,16 +3,13 @@ package com.github.noamm9.mixin;
 import com.github.noamm9.NoammAddons;
 import com.github.noamm9.event.EventBus;
 import com.github.noamm9.event.impl.PrintMessageEvent;
-import com.github.noamm9.features.impl.dungeon.solvers.puzzles.QuizSolver;
 import com.github.noamm9.interfaces.IChatComponent;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.*;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
@@ -27,14 +24,11 @@ public abstract class MixinChatComponent implements IChatComponent {
     @Shadow public abstract int getLinesPerPage();
     @Shadow protected abstract int getLineHeight();
 
-    @Inject(method = "addServerSystemMessage", at = @At("HEAD"), cancellable = true)
-    private void clearMessages(Component message, CallbackInfo ci) {
-        if (EventBus.post(new PrintMessageEvent(message))) ci.cancel();
-    }
-
-    @ModifyArg(method = "addServerSystemMessage", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V"), index = 0)
-    private Component highlightQuizAnswer(Component message) {
-        return QuizSolver.INSTANCE.highlightForDisplay(message);
+    @WrapMethod(method = "addServerSystemMessage")
+    private void onAddServerSystemMessage(Component message, Operation<Void> original) {
+        var event = new PrintMessageEvent(message);
+        if (EventBus.post(event)) return;
+        original.call(event.getComponent());
     }
 
     @Override
