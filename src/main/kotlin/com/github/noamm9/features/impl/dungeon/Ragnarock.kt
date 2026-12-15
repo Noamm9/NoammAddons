@@ -18,14 +18,15 @@ object Ragnarock: Feature("Ragnarock alerts") {
     private val strengthGainedMessage by ToggleSetting("Strength Gained", true).withDescription("Prints in chat how much strength you gained from the Ragnarock")
 
     private val cancelRegex = Regex("Ragnarock was cancelled due to (?:being hit|taking damage)!")
+    private val ragSounds = (1 .. 2).map { "hypixel_skyblock:mob.wolf_howl$it" }
     private val strengthRegex = Regex("Strength: \\+(\\d+)")
 
     override fun init() {
         register<MainThreadPacketReceivedEvent.Pre> {
             if (! strengthGainedMessage.value) return@register
             val packet = event.packet as? ClientboundSoundPacket ?: return@register
-            if (packet.sound.value().location.path != "entity.wolf.death") return@register
-            if (packet.pitch.toDouble() != 1.4920635223388672) return@register
+            if (packet.sound.value().location.toString() !in ragSounds) return@register
+            if (packet.pitch != 1.4920635f) return@register
             if (player.mainHandItem.skyblockId != "RAGNAROCK_AXE") return@register
             val strengthLine = player.mainHandItem.lore.map { it.removeFormatting() }.find { it.startsWith("Strength:") } ?: return@register
             val match = strengthRegex.find(strengthLine) ?: return@register
