@@ -88,7 +88,7 @@ object LividSolver: Feature() {
             if (tracer.value) event.ctx.renderTracer(livid.renderVec.add(y = 0.9), tracerColor.value)
             if (showHp.value) event.ctx.renderString(
                 ColorUtils.colorCodeByPercent(livid.health, livid.maxHealth) + NumbersUtils.format(livid.health),
-                livid.renderVec.add(y = 3.0), scale = 1.5f
+                livid.renderVec.add(y = livid.bbHeight * 0.6), scale = 1.5f, phase = true
             )
         }
 
