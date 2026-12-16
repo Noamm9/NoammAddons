@@ -4,10 +4,14 @@ import com.github.noamm9.config.types.*
 import com.github.noamm9.event.impl.WorldChangeEvent
 import com.github.noamm9.features.Feature
 import com.github.noamm9.features.IFeatureWindow
+import com.github.noamm9.ui.clickgui.components.settings.Style
+import com.github.noamm9.ui.hud.HudElement
 import com.github.noamm9.utils.NumbersUtils.toFixed
 import com.github.noamm9.utils.ServerUtils
+import com.github.noamm9.utils.render.Render2D.drawRect
 import com.github.noamm9.utils.render.Render2D.drawString
 import com.github.noamm9.utils.render.RenderHelper.width
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import java.awt.Color
 import java.time.LocalTime
@@ -56,32 +60,57 @@ object InfoDisplay: Feature("Displays the system time, clicks per second, FPS, a
             return@hudElement text.width() to 9
         }
 
-        hudElement(
-            name = "CPS Display",
-            shouldDraw = { cpsDisplay.value },
-            centered = { true }
-        ) { ctx, _ ->
-            val left = Component.empty().apply {
-                if (cpsLabelPosition.value == 1) append(Component.literal("CPS ").withColor(cpsLabelColor.value.rgb))
-                append(Component.literal(getCps(leftClicks).toString()).withColor(cpsNumberColor.value.rgb))
+        @Suppress("RemoveRedundantQualifierName")
+        hudElements.add(object: HudElement() {
+            override val name = "CPS Display"
+            override val toggle get() = InfoDisplay.enabled
+            override val shouldDraw get() = cpsDisplay.value
+
+            private var textLeft = 0
+
+            override fun draw(ctx: GuiGraphicsExtractor, example: Boolean): Pair<Int, Int> {
+                val left = Component.empty().apply {
+                    if (cpsLabelPosition.value == 1) append(Component.literal("CPS ").withColor(cpsLabelColor.value.rgb))
+                    append(Component.literal(getCps(leftClicks).toString()).withColor(cpsNumberColor.value.rgb))
+                }
+                val separator = Component.literal(" | ").withColor(cpsSeparatorColor.value.rgb)
+                val right = Component.empty().apply {
+                    append(Component.literal(getCps(rightClicks).toString()).withColor(cpsNumberColor.value.rgb))
+                    if (cpsLabelPosition.value == 0) append(Component.literal(" CPS").withColor(cpsLabelColor.value.rgb))
+                }
+
+                val leftWidth = mc.font.width(left)
+                val rightWidth = mc.font.width(right)
+                val separatorWidth = mc.font.width(separator)
+                val separatorX = - separatorWidth / 2
+                textLeft = separatorX - leftWidth
+
+                ctx.text(mc.font, left, textLeft, 0, - 1)
+                ctx.text(mc.font, separator, separatorX, 0, - 1)
+                ctx.text(mc.font, right, separatorX + separatorWidth, 0, - 1)
+
+                return leftWidth + separatorWidth + rightWidth to 9
             }
-            val separator = Component.literal(" | ").withColor(cpsSeparatorColor.value.rgb)
-            val right = Component.empty().apply {
-                append(Component.literal(getCps(rightClicks).toString()).withColor(cpsNumberColor.value.rgb))
-                if (cpsLabelPosition.value == 0) append(Component.literal(" CPS").withColor(cpsLabelColor.value.rgb))
+
+            override fun bounds(): Bounds {
+                val left = x + textLeft * scale
+                return Bounds(left, y, left + width * scale, y + height * scale)
             }
 
-            val leftWidth = mc.font.width(left)
-            val rightWidth = mc.font.width(right)
-            val separatorWidth = mc.font.width(separator)
-            val separatorX = - separatorWidth / 2
+            override fun isHovered(mx: Int, my: Int) = bounds().contains(mx.toFloat(), my.toFloat())
 
-            ctx.text(mc.font, left, separatorX - leftWidth, 0, - 1)
-            ctx.text(mc.font, separator, separatorX, 0, - 1)
-            ctx.text(mc.font, right, separatorX + separatorWidth, 0, - 1)
+            override fun drawBackground(ctx: GuiGraphicsExtractor, mx: Int, my: Int) {
+                val bounds = bounds()
+                val scaledW = bounds.right - bounds.left
+                val scaledH = bounds.bottom - bounds.top
 
-            return@hudElement separatorWidth + 2 * maxOf(leftWidth, rightWidth) to 9
-        }
+                val borderColor = if (isDragging || isHovered(mx, my)) Style.accentColor else Color(255, 255, 255, 40)
+
+                ctx.drawRect(bounds.left, bounds.top, scaledW, scaledH, Color(10, 10, 10, 150))
+                ctx.drawRect(bounds.left, bounds.top, scaledW, 1f, borderColor)
+                ctx.drawRect(bounds.left, bounds.bottom - 1f, scaledW, 1f, borderColor)
+            }
+        })
 
         hudElement("FpsDisplay", { fpsDisplay.value }) { ctx, _ ->
             val text = "FPS: &f${mc.fps}"
