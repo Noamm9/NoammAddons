@@ -3,6 +3,7 @@ package com.github.noamm9.mixin;
 import com.github.noamm9.event.EventBus;
 import com.github.noamm9.event.impl.CheckEntityRenderEvent;
 import com.github.noamm9.features.impl.visual.RenderOptimizer;
+import com.github.noamm9.interfaces.IDepthTestedGlow;
 import com.github.noamm9.interfaces.ITranslucentEntity;
 import com.github.noamm9.utils.render.DepthTestGlow;
 import com.github.noamm9.utils.render.TranslucentEntity;
@@ -51,7 +52,7 @@ public class MixinEntityRenderDispatcher {
 
     @WrapMethod(method = "submit")
     private void beginDepthTestedGlow(EntityRenderState renderState, CameraRenderState camera, double x, double y, double z, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, Operation<Void> original) {
-        DepthTestGlow.active = DepthTestGlow.isTagged(renderState.outlineColor);
+        DepthTestGlow.active = ((IDepthTestedGlow) renderState).noammaddons$isDepthTested();
         original.call(renderState, camera, x, y, z, poseStack, submitNodeCollector);
         DepthTestGlow.active = false;
     }

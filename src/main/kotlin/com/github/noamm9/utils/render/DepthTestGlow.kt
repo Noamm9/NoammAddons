@@ -10,10 +10,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.Entity
 import java.util.*
 
-// marks entity's glow color with custom alpha so we can know if it should have depth or not
 object DepthTestGlow {
-    private const val TAG = 0xFE
-
     @JvmField var active = false
 
     private val cullPipeline by lazy { pipeline("cull", true) }
@@ -23,9 +20,8 @@ object DepthTestGlow {
     @JvmStatic
     fun shouldDepthTest(entity: Entity) = ! NoammAddons.isCheat && (entity as IGlowingEntity).`noammaddons$isGlowing`() && ! entity.isCurrentlyGlowing
 
-    @JvmStatic fun tag(color: Int) = color and 0xFFFFFF or (TAG shl 24)
-    @JvmStatic fun isTagged(color: Int) = color ushr 24 == TAG
-    @JvmStatic fun variant(outline: RenderType): RenderType = variants.getOrPut(outline) { createVariant(outline) }
+    @JvmStatic
+    fun variant(outline: RenderType) = variants.getOrPut(outline) { createVariant(outline) }
 
     @Suppress("KotlinConstantConditions")
     private fun createVariant(outline: RenderType): RenderType {

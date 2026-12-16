@@ -2,6 +2,7 @@ package com.github.noamm9.mixin;
 
 import com.github.noamm9.features.impl.misc.NameTagTweaks;
 import com.github.noamm9.features.impl.visual.PlayerOpacity;
+import com.github.noamm9.interfaces.IDepthTestedGlow;
 import com.github.noamm9.interfaces.ITranslucentEntity;
 import com.github.noamm9.utils.render.DepthTestGlow;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -22,9 +23,7 @@ public abstract class MixinEntityRenderer {
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void tagDepthTestedGlow(Entity entity, EntityRenderState state, float partialTicks, CallbackInfo ci) {
-        if (state.outlineColor == 0) return;
-        if (! DepthTestGlow.shouldDepthTest(entity)) return;
-        state.outlineColor = DepthTestGlow.tag(state.outlineColor);
+        ((IDepthTestedGlow) state).noammaddons$setDepthTested(state.outlineColor != 0 && DepthTestGlow.shouldDepthTest(entity));
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))

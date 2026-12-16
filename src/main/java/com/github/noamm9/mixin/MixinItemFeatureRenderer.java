@@ -1,5 +1,6 @@
 package com.github.noamm9.mixin;
 
+import com.github.noamm9.interfaces.IDepthTestedGlow;
 import com.github.noamm9.interfaces.ITranslucentEntity;
 import com.github.noamm9.utils.render.DepthTestGlow;
 import com.github.noamm9.utils.render.TranslucentEntity;
@@ -20,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class MixinItemFeatureRenderer {
     @WrapMethod(method = "prepareOutlineSubmit")
     private void beginDepthTestedGlow(ItemFeatureRenderer.Submit submit, Operation<Void> original) {
-        DepthTestGlow.active = DepthTestGlow.isTagged(submit.outlineColor());
+        DepthTestGlow.active = ((IDepthTestedGlow) (Object) submit.pose()).noammaddons$isDepthTested();
         original.call(submit);
         DepthTestGlow.active = false;
     }
