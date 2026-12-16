@@ -3,6 +3,7 @@ package com.github.noamm9.features.impl.visual
 import com.github.noamm9.config.types.ToggleSetting
 import com.github.noamm9.event.impl.MainThreadPacketReceivedEvent
 import com.github.noamm9.features.Feature
+import com.github.noamm9.mixin.IArmorStand
 import com.github.noamm9.utils.ChatUtils.formattedText
 import com.github.noamm9.utils.ChatUtils.removeFormatting
 import com.github.noamm9.utils.NumbersUtils
@@ -40,6 +41,7 @@ object DamageSplash: Feature("Reformat Skyblock's Damage Indicators.") {
                 val inBoss = LocationUtils.inBoss && disableinBoss.value
 
                 if (hide || inClear || inBoss) {
+                    (entity as IArmorStand).invokeSetMarker(true)
                     entity.isInvisible = true
                     event.isCanceled = true
                     return@register
