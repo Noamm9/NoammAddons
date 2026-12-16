@@ -4,7 +4,8 @@ import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.features.Feature
 import com.github.noamm9.ui.clickgui.components.FeatureWindow
 import com.github.noamm9.ui.clickgui.components.settings.Style
-import com.github.noamm9.ui.utils.*
+import com.github.noamm9.ui.utils.ScrollState
+import com.github.noamm9.ui.utils.TextInputHandler
 import com.github.noamm9.utils.ColorUtils.withAlpha
 import com.github.noamm9.utils.render.Render2D.drawCenteredString
 import com.github.noamm9.utils.render.Render2D.drawRect
@@ -15,7 +16,7 @@ import com.github.noamm9.utils.spaceCaps
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.*
-import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundEvents
 import java.awt.Color
@@ -33,7 +34,7 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
     override val defaultWidth = 540f
     override val defaultHeight = 290f
     override val minWidth = 420f
-    override val minHeight = 230f
+    override val minHeight = 250f
 
     private var searchQuery = ""
     private val searchHandler = TextInputHandler({ searchQuery }, { text ->
@@ -47,10 +48,11 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
     private var selectedCategory = SoundCategory.All
     private var recentSoundsVersion = - 1L
 
-    private val allSounds = BuiltInRegistries.SOUND_EVENT.entrySet().map { entry ->
-        val id = entry.key.identifier().toString()
-        Sound(id, getCleanName(id), getCategory(id), entry.value)
+    private val allSounds = mc.soundManager.availableSounds.map { identifier ->
+        val id = identifier.toString()
+        Sound(id, getCleanName(identifier), getCategory(identifier), SoundEvent.createVariableRangeEvent(identifier))
     }.sortedBy(Sound::id)
+
     private val soundsById = allSounds.associateBy(Sound::id)
     private val filteredItems = mutableListOf<SoundItem>()
 
@@ -254,7 +256,7 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
     private fun categoryY(index: Int) = bodyY + 6 + (index * 20)
 
     private enum class SoundCategory {
-        All, Recent, Blocks, HostileMobs, NeutralMobs, Music, Ambient, Items, UI, Misc;
+        All, Recent, Blocks, HostileMobs, NeutralMobs, Music, Ambient, Items, UI, ResourcePack, Misc;
 
         val renderName = name.spaceCaps()
     }
@@ -265,8 +267,8 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
         val searchText = "$id $cleanName"
     }
 
-    private fun getCleanName(id: String): String {
-        val path = id.removePrefix("minecraft:")
+    private fun getCleanName(id: Identifier): String {
+        val path = id.path
         return when {
             path.startsWith("entity.hostile.") -> path.removePrefix("entity.hostile.")
             path.startsWith("entity.") -> path.removePrefix("entity.")
@@ -275,9 +277,10 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
         }.replace(".", " ").replace("_", " ")
     }
 
-    private fun getCategory(id: String): SoundCategory {
-        val path = id.removePrefix("minecraft:")
+    private fun getCategory(id: Identifier): SoundCategory {
+        val path = id.path
         return when {
+            id.namespace != Identifier.DEFAULT_NAMESPACE -> SoundCategory.ResourcePack
             path.startsWith("block") -> SoundCategory.Blocks
             path.startsWith("entity.hostile") -> SoundCategory.HostileMobs
             path.startsWith("entity") -> SoundCategory.NeutralMobs
