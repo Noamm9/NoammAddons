@@ -4,6 +4,7 @@ import com.github.noamm9.config.types.DropdownSetting
 import com.github.noamm9.config.types.ToggleSetting
 import com.github.noamm9.event.impl.*
 import com.github.noamm9.features.Feature
+import com.github.noamm9.ui.utils.Resolution
 import com.github.noamm9.utils.ChatUtils
 import com.github.noamm9.utils.ChatUtils.removeFormatting
 import com.github.noamm9.utils.NumbersUtils.toFixed
@@ -19,6 +20,7 @@ import kotlin.math.roundToInt
 
 object MaskTimers: Feature("Mask Cooldown Timers, Invulnerability Timers, and more") {
     private val onlyInDungeon by ToggleSetting("Dungeons Only").withDescription("enables this feature only while in a dungeon")
+    private val onlyInP3 by ToggleSetting("P3 Only").withDescription("Only shows the timers during phase 3 of the F7/M7 boss fight")
     private val maskTimerStyle by DropdownSetting("Style", 0, listOf("Default", "Zyryon"))
     private val alwaysShow by ToggleSetting("Always Show").withDescription("Shows the timer even if the mask is not on cooldown")
 
@@ -29,12 +31,16 @@ object MaskTimers: Feature("Mask Cooldown Timers, Invulnerability Timers, and mo
 
     private val loreCdRegex = Regex("^Cooldown: ([\\d.]+)s$")
 
+    private var notification = ""
+    private var notificationTicks = 0
+
     override fun init() {
         hudElement(
             "Mask Timers",
             shouldDraw = { LocationUtils.inSkyblock }
         ) { context, example ->
             if (onlyInDungeon.value && ! LocationUtils.inDungeon && ! example) return@hudElement 0f to 0f
+            if (onlyInP3.value && LocationUtils.F7Phase != 3 && ! example) return@hudElement 0f to 0f
 
             var maxWidth = 0
             var yOffset = 0
@@ -62,9 +68,44 @@ object MaskTimers: Feature("Mask Cooldown Timers, Invulnerability Timers, and mo
             maxWidth to yOffset
         }
 
+        hudElement(
+            "Mask Notification",
+            { procNotification.value || readyNotification.value },
+            { notificationTicks > 0 },
+            centered = { true }
+        ) { ctx, example ->
+            val text = if (example) "${Mask.BONZO.color}${Mask.BONZO.displayName} Procced!" else notification
+            ctx.drawCenteredString(text, 0, 0)
+            return@hudElement text.width() to 9f
+        } defaults {
+            x = Resolution.width / 2f
+            y = Resolution.height / 2f - (Resolution.height * 0.056f).roundToInt()
+            scale = 2.5f
+        }
+
+        hudElement(
+            "Invulnerability Timer",
+            { invulnerabilityTimers.value },
+            { Mask.entries.any { it.invulnLeft > 0 } },
+            centered = { true }
+        ) { ctx, example ->
+            val active = if (example) Mask.BONZO else Mask.entries.maxBy { it.invulnLeft }
+            val ticks = if (example) active.invulnTicks else active.invulnLeft
+
+            val color = if (ticks < 20) "&c" else "&a"
+            val text = "${active.color}${active.displayName}: $color${(ticks / 20.0).toFixed(1)}"
+            ctx.drawCenteredString(text, 0, 0)
+            return@hudElement text.width() to 9f
+        } defaults {
+            x = Resolution.width / 2f
+            y = Resolution.height / 3f
+            scale = 1.5f
+        }
+
         register<TickEvent.Server> {
             if (! LocationUtils.inSkyblock) return@register
             val inDungeon = LocationUtils.inDungeon
+            if (notificationTicks > 0) notificationTicks --
 
             Mask.entries.forEach { mask ->
                 if (maskTimerStyle.value == 1) {
@@ -80,7 +121,7 @@ object MaskTimers: Feature("Mask Cooldown Timers, Invulnerability Timers, and mo
                 else if (! mask.notifiedReady) {
                     mask.notifiedReady = true
                     if (readyNotification.value && (! onlyInDungeon.value || inDungeon)) {
-                        ChatUtils.showTitle("${mask.color}${mask.displayName} is Ready!")
+                        showNotification("${mask.color}${mask.displayName} is Ready!")
                     }
                 }
             }
@@ -98,26 +139,20 @@ object MaskTimers: Feature("Mask Cooldown Timers, Invulnerability Timers, and mo
                 else mask.cooldownTicks
 
                 if (invulnerabilityTimers.value) mask.invulnLeft = mask.invulnTicks
-                if (procNotification.value) ChatUtils.showTitle("${mask.color}${mask.displayName} Procced!")
+                if (procNotification.value) showNotification("${mask.color}${mask.displayName} Procced!")
                 if (partyChatOnPop.value) ChatUtils.sendPartyMessage("Popped ${mask.displayName} ${mask.suffix}!")
             }
         }
 
-        register<RenderOverlayEvent> {
-            if (! invulnerabilityTimers.value) return@register
-            val active = Mask.entries.maxByOrNull { it.invulnLeft }?.takeIf { it.invulnLeft > 0 } ?: return@register
-
-            val color = if (active.invulnLeft < 20) "&c" else "&a"
-            val str = "${active.color}${active.displayName}: $color${(active.invulnLeft / 20.0).toFixed(1)}"
-
-            event.context.drawCenteredString(
-                str, mc.window.guiScaledWidth / 2f,
-                mc.window.guiScaledHeight / 3f,
-                scale = 1.5f
-            )
+        register<WorldChangeEvent> {
+            Mask.entries.forEach(Mask::reset)
+            notificationTicks = 0
         }
+    }
 
-        register<WorldChangeEvent> { Mask.entries.forEach(Mask::reset) }
+    private fun showNotification(text: String) {
+        notification = text
+        notificationTicks = 40
     }
 
     private enum class Mask(
