@@ -1,21 +1,65 @@
 version: 2
+
+registries:
+  maven-central:
+    type: maven-repository
+    url: https://repo.maven.apache.org/maven2
+  gradle-plugin-portal:
+    type: maven-repository
+    url: https://plugins.gradle.org/m2
+  fabricmc:
+    type: maven-repository
+    url: https://maven.fabricmc.net
+  kikugie:
+    type: maven-repository
+    url: https://maven.kikugie.dev/releases
+  devauth:
+    type: maven-repository
+    url: https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1
+  teamresourceful:
+    type: maven-repository
+    url: https://maven.teamresourceful.com/repository/thatgravyboat
+
 updates:
   - package-ecosystem: "gradle"
     directory: "/"
     target-branch: "multiversion"
+    registries: "*"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    commit-message:
+      prefix: "build"
+      include: "scope"
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "net.fabricmc:fabric-loader"
     groups:
-      gradle-dependencies:
+      kotlin:
         patterns:
-          - "*"
+          - "org.jetbrains.kotlin:*"
+          - "net.fabricmc:fabric-language-kotlin"
+      gradle-dependencies:
+        update-types:
+          - "minor"
+          - "patch"
+      gradle-major:
+        update-types:
+          - "major"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     target-branch: "multiversion"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    commit-message:
+      prefix: "ci"
+      include: "scope"
     open-pull-requests-limit: 5
     groups:
       github-actions:
