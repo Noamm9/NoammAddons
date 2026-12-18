@@ -158,12 +158,14 @@ object ScoreTracker: ISelfInit {
                 is ClientboundSystemChatPacket -> {
                     if (packet.overlay()) return@register
                     val msg = packet.content.unformattedText.lowercase()
+                    val match = partyChatRegex.matchEntire(msg)
+                    val isParty = match != null
 
                     if (! princeKilled) {
                         if (msg == "a prince falls. +1 bonus score") {
                             ::princeKilled.onKill(S2CPacketDungeonPrince, DungeonEvent.PrinceKilled)
                         }
-                        else if (partyAnnounces(msg, princeMessages)) {
+                        else if (isParty && msg.containsOneOf(*princeMessages)) {
                             princeKilled = true
                         }
                     }
@@ -172,7 +174,7 @@ object ScoreTracker: ISelfInit {
                         if (mimicCharmRegex.matches(msg) || msg == "charm you charmed a mimic and captured its shard.") {
                             ::mimicKilled.onKill(S2CPacketDungeonMimic, DungeonEvent.MimicKilled)
                         }
-                        else if (partyAnnounces(msg, mimicMessages)) {
+                        else if (isParty && msg.containsOneOf(*mimicMessages)) {
                             mimicKilled = true
                         }
                     }
@@ -181,13 +183,14 @@ object ScoreTracker: ISelfInit {
                         if (DungeonListener.dungeonTeammatesNoSelf.isNotEmpty()) WebSocket.send(mapOf("type" to "dungeonbat"))
                         EventBus.post(DungeonEvent.BatKilled)
                     }
-                    else partyChatRegex.matchEntire(msg)?.let { match ->
-                        if (batKillers.size >= maxBats) return@let
-                        val sender = match.groups["name"]?.value ?: return@let
-                        val message = match.groups["message"]?.value ?: return@let
-                        if (sender.equals(mc.user.name, true)) return@let
-                        if (! announces(message, batMessages)) return@let
-                        val uuid = MojangCache.getOrNull(sender)?.uuid ?: return@let
+
+                    if (isParty) {
+                        if (batKillers.size >= maxBats) return@register
+                        val sender = match.groups["name"]?.value ?: return@register
+                        val message = match.groups["message"]?.value ?: return@register
+                        if (sender.equals(mc.user.name, true)) return@register
+                        if (! message.containsOneOf(*batMessages)) return@register
+                        val uuid = MojangCache.getOrNull(sender)?.uuid ?: return@register
                         registerBatKill(uuid)
                     }
                 }
@@ -196,14 +199,6 @@ object ScoreTracker: ISelfInit {
     }
 
     fun registerBatKill(uuid: String) = batKillers.size < maxBats && batKillers.add(uuid)
-
-    // Other mods announce kills in party chat. Guild chat, DMs or a teammate asking "mimic dead?" are not announcements.
-    private fun partyAnnounces(msg: String, phrases: Set<String>): Boolean {
-        val message = partyChatRegex.matchEntire(msg)?.groups?.get("message")?.value ?: return false
-        return announces(message, phrases)
-    }
-
-    private fun announces(message: String, phrases: Set<String>) = '?' !in message && phrases.any(message::contains)
 
     private fun KMutableProperty0<Boolean>.onKill(packet: WebSocketPacket, event: DungeonEvent) {
         if (get()) return
@@ -279,15 +274,15 @@ object ScoreTracker: ISelfInit {
         "\$skytils-dungeon-score-mimic$", "child destroyed!", "mimic obliterated!",
         "mimic exorcised!", "mimic destroyed!", "mimic annhilated!",
         "breefing killed", "breefing dead"
-    )
+    ).toTypedArray()
 
     private val princeMessages = setOf(
         "prince dead", "prince dead!", "\$skytils-dungeon-score-prince$",
         "prince killed", "prince slain", "prince killed!",
-    )
+    ).toTypedArray()
 
     private val batMessages = setOf(
         "bat dead", "bat dead!", "\$skytils-dungeon-score-bat$",
         "bat killed", "bat slain", "bat killed!"
-    )
+    ).toTypedArray()
 }
