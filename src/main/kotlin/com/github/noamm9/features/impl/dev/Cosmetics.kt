@@ -9,9 +9,11 @@ import com.github.noamm9.features.impl.dev.cosmetics.badges.BadgeManager
 import com.github.noamm9.features.impl.dev.cosmetics.badges.BadgeText
 import com.github.noamm9.features.impl.dev.text.TextReplacer
 import com.github.noamm9.ui.notification.NotificationManager
-import com.github.noamm9.utils.*
+import com.github.noamm9.utils.ChatUtils
 import com.github.noamm9.utils.MathUtils.vec
-import com.github.noamm9.utils.network.*
+import com.github.noamm9.utils.NumbersUtils
+import com.github.noamm9.utils.network.NoammAPI
+import com.github.noamm9.utils.network.WebUtils
 import com.mojang.authlib.GameProfile
 import com.mojang.blaze3d.vertex.PoseStack
 import kotlinx.coroutines.Dispatchers
@@ -23,8 +25,6 @@ import net.minecraft.world.entity.Avatar
 import java.util.*
 import java.util.concurrent.*
 import kotlin.math.abs
-import kotlin.uuid.Uuid
-import kotlin.uuid.toJavaUuid
 
 object Cosmetics: Feature(toggled = true) {
     @JvmStatic val customNames by ToggleSetting("Show Custom Names", true)
@@ -55,18 +55,14 @@ object Cosmetics: Feature(toggled = true) {
 
                 val named = cosmeticPeople.filter { it.value.hasCustomName }
                 val customNames = ConcurrentHashMap<String, String>()
-                for (data in named.values) if (data.ign.isNotEmpty()) customNames[data.ign] = data.name
-
-                val uuids = named.filter { it.value.ign.isEmpty() }.map { it.key }
-                val mojangData = ProfileUtils.getMojangBatched(uuids).getOrThrow()
-
-                for (mojang in mojangData) {
-                    val uuid = Uuid.parseHex(mojang.uuid.remove("-")).toJavaUuid()
-                    customNames[mojang.name] = named[uuid]?.name ?: continue
+                for ((uuid, data) in named) {
+                    if (data.ign.isEmpty())
+                        NoammAddons.logger.warn("[Cosmetics] $uuid has no ign. fucking hell this should be impossible.")
+                    else customNames[data.ign] = data.name
                 }
 
                 TextReplacer.init(customNames)
-                NoammAddons.logger.info("customNames: ${customNames.size}, mojangData: ${mojangData.size}, uuids: ${uuids.size}")
+                NoammAddons.logger.info("customNames: ${customNames.size}")
             }.onFailure { cause ->
                 NoammAddons.logger.error("Failed to load cosmetic people", cause)
                 ChatUtils.modMessage("&cFailed to load cosmetic people: ${cause.message}")
