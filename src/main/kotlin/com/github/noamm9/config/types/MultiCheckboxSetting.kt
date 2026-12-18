@@ -6,6 +6,9 @@ import com.github.noamm9.utils.GsonUtils.gsonObject
 import com.google.gson.JsonElement
 
 class MultiCheckboxSetting(name: String, defaultValue: MutableMap<String, Boolean>): ConfigHolder<MutableMap<String, Boolean>>(name, defaultValue.toMutableMap()), Savable {
+    init { value = defaultValue.toMutableMap() }
+
+    override fun reset() = ::value.set(defaultValue.toMutableMap())
     override fun write() = gsonObject { value.forEach(::addProperty) }
     override fun read(element: JsonElement) = element.asJsonObject.entrySet().forEach { (k, v) -> value[k] = v.asBoolean }
 

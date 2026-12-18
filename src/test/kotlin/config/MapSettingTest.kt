@@ -59,4 +59,18 @@ class MapSettingTest {
         restored.read(setting.write())
         assertEquals(listOf(1, 3, 5), restored["slots"])
     }
+
+    @Test
+    fun `reset restores defaults after edits and reads`() {
+        val setting = MapSetting("Names", mutableMapOf(0 to "&aFarming"))
+        setting[1] = "Tools"
+        setting.reset()
+        assertEquals(mapOf(0 to "&aFarming"), setting.value)
+
+        setting.read(JsonParser.parseString("""{"0":"&6Mining"}"""))
+        setting.reset()
+        setting[2] = "Pets"
+        setting.reset()
+        assertEquals(mapOf(0 to "&aFarming"), setting.value)
+    }
 }

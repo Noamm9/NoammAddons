@@ -8,6 +8,9 @@ import com.google.gson.JsonElement
 import java.lang.reflect.Type
 
 class MapSetting<K, V>(name: String, defaults: MutableMap<K, V>, private val type: Type): ConfigHolder<MutableMap<K, V>>(name, defaults.toMutableMap()), Savable {
+    init { value = defaults.toMutableMap() }
+
+    override fun reset() = ::value.set(defaultValue.toMutableMap())
     override fun write() = GsonUtils.gson.toJsonTree(value, type)
     override fun read(element: JsonElement) = ::value.set(GsonUtils.gson.fromJson(element, type) as MutableMap<K, V>)
 
