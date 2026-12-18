@@ -158,12 +158,14 @@ object ScoreTracker: ISelfInit {
                 is ClientboundSystemChatPacket -> {
                     if (packet.overlay()) return@register
                     val msg = packet.content.unformattedText.lowercase()
+                    val match = partyChatRegex.matchEntire(msg)
+                    val isParty = match != null
 
                     if (! princeKilled) {
                         if (msg == "a prince falls. +1 bonus score") {
                             ::princeKilled.onKill(S2CPacketDungeonPrince, DungeonEvent.PrinceKilled)
                         }
-                        else if (princeMessages.any { msg.contains(it) }) {
+                        else if (isParty && msg.containsOneOf(*princeMessages)) {
                             princeKilled = true
                         }
                     }
@@ -172,7 +174,7 @@ object ScoreTracker: ISelfInit {
                         if (mimicCharmRegex.matches(msg) || msg == "charm you charmed a mimic and captured its shard.") {
                             ::mimicKilled.onKill(S2CPacketDungeonMimic, DungeonEvent.MimicKilled)
                         }
-                        else if (mimicMessages.any { msg.contains(it) }) {
+                        else if (isParty && msg.containsOneOf(*mimicMessages)) {
                             mimicKilled = true
                         }
                     }
@@ -181,13 +183,14 @@ object ScoreTracker: ISelfInit {
                         if (DungeonListener.dungeonTeammatesNoSelf.isNotEmpty()) WebSocket.send(mapOf("type" to "dungeonbat"))
                         EventBus.post(DungeonEvent.BatKilled)
                     }
-                    else partyChatRegex.matchEntire(msg)?.let { match ->
-                        if (batKillers.size >= maxBats) return@let
-                        val sender = match.groups["name"]?.value ?: return@let
-                        val message = match.groups["message"]?.value ?: return@let
-                        if (sender.equals(mc.user.name, true)) return@let
-                        if (batMessages.none(message::contains)) return@let
-                        val uuid = MojangCache.getOrNull(sender)?.uuid ?: return@let
+
+                    if (isParty) {
+                        if (batKillers.size >= maxBats) return@register
+                        val sender = match.groups["name"]?.value ?: return@register
+                        val message = match.groups["message"]?.value ?: return@register
+                        if (sender.equals(mc.user.name, true)) return@register
+                        if (! message.containsOneOf(*batMessages)) return@register
+                        val uuid = MojangCache.getOrNull(sender)?.uuid ?: return@register
                         registerBatKill(uuid)
                     }
                 }
@@ -271,15 +274,15 @@ object ScoreTracker: ISelfInit {
         "\$skytils-dungeon-score-mimic$", "child destroyed!", "mimic obliterated!",
         "mimic exorcised!", "mimic destroyed!", "mimic annhilated!",
         "breefing killed", "breefing dead"
-    )
+    ).toTypedArray()
 
     private val princeMessages = setOf(
         "prince dead", "prince dead!", "\$skytils-dungeon-score-prince$",
         "prince killed", "prince slain", "prince killed!",
-    )
+    ).toTypedArray()
 
     private val batMessages = setOf(
         "bat dead", "bat dead!", "\$skytils-dungeon-score-bat$",
         "bat killed", "bat slain", "bat killed!"
-    )
+    ).toTypedArray()
 }
