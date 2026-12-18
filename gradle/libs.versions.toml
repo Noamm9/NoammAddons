@@ -1,0 +1,28 @@
+[versions]
+loom = "1.19.1"
+kotlin = "2.4.21"
+shadow = "9.6.1"
+fabric-loader = "0.19.5"
+fabric-language-kotlin = "1.14.2+kotlin.2.4.21"
+devauth = "1.2.2"
+mixinextras = "0.5.5"
+classgraph = "6.0.1"
+item-data-fixer = "1.0.14"
+ktor = "3.6.1"
+
+[libraries]
+fabric-loom = { module = "net.fabricmc:fabric-loom", version.ref = "loom" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-serialization-plugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+shadow-gradle-plugin = { module = "com.gradleup.shadow:shadow-gradle-plugin", version.ref = "shadow" }
+
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+fabric-language-kotlin = { module = "net.fabricmc:fabric-language-kotlin", version.ref = "fabric-language-kotlin" }
+devauth-fabric = { module = "me.djtheredstoner:DevAuth-fabric", version.ref = "devauth" }
+mixinextras-fabric = { module = "io.github.llamalad7:mixinextras-fabric", version.ref = "mixinextras" }
+classgraph = { module = "io.github.classgraph:classgraph", version.ref = "classgraph" }
+item-data-fixer = { module = "me.owdding:item-data-fixer", version.ref = "item-data-fixer" }
+ktor-client-cio = { module = "io.ktor:ktor-client-cio-jvm", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation-jvm", version.ref = "ktor" }
+ktor-client-encoding = { module = "io.ktor:ktor-client-encoding", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json-jvm", version.ref = "ktor" }

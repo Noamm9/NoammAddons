@@ -39,19 +39,12 @@ if (System.getProperty("idea.sync.active").toBoolean()) {
 }
 
 val minecraft_version = project.property("minecraft_version") as String
-val loader_version = project.property("loader_version") as String
-val fabric_kotlin_version = project.property("fabric_kotlin_version") as String
 val mod_version = project.property("mod_version") as String
 val maven_group = project.property("maven_group") as String
 val mod_name = project.property("mod_name") as String
 val fabric_version = project.property("fabric_version") as String
 val modmenu_version = project.property("modmenu_version") as String
-val ktor_version = project.property("ktor_version") as String
 val iris_version = project.property("iris_version") as String
-val datafixer_version = project.property("datafixer_version") as String
-val devauth_version = project.property("devauth_version") as String
-val mixinextras_version = project.property("mixinextras_version") as String
-val classgraph_version = project.property("classgraph_version") as String
 val datafixerCapability = "me.owdding:item-data-fixer-$minecraft_version"
 
 version = mod_version
@@ -92,32 +85,32 @@ repositories {
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft_version")
 
-    implementation("net.fabricmc:fabric-loader:$loader_version")
+    implementation(libs.fabric.loader)
     implementation("net.fabricmc.fabric-api:fabric-api:$fabric_version")
-    implementation("net.fabricmc:fabric-language-kotlin:$fabric_kotlin_version")
+    implementation(libs.fabric.language.kotlin)
 
-    runtimeOnly("me.djtheredstoner:DevAuth-fabric:$devauth_version")
+    runtimeOnly(libs.devauth.fabric)
     compileOnly("maven.modrinth:iris:$iris_version")
     compileOnly("com.terraformersmc:modmenu:$modmenu_version")
 
-    compileOnly("io.github.llamalad7:mixinextras-fabric:$mixinextras_version")
-    annotationProcessor("io.github.llamalad7:mixinextras-fabric:$mixinextras_version")
+    compileOnly(libs.mixinextras.fabric)
+    annotationProcessor(libs.mixinextras.fabric)
 
-    bundled("io.github.classgraph:classgraph:$classgraph_version")
-    bundled("me.owdding:item-data-fixer:$datafixer_version") {
+    bundled(libs.classgraph)
+    bundled(libs.item.data.fixer) {
         capabilities { requireCapability(datafixerCapability) }
     }
-    bundled("io.ktor:ktor-client-cio-jvm:$ktor_version")
-    bundled("io.ktor:ktor-client-content-negotiation-jvm:$ktor_version")
-    bundled("io.ktor:ktor-client-encoding:$ktor_version")
-    bundled("io.ktor:ktor-serialization-kotlinx-json-jvm:$ktor_version")
+    bundled(libs.ktor.client.cio)
+    bundled(libs.ktor.client.content.negotiation)
+    bundled(libs.ktor.client.encoding)
+    bundled(libs.ktor.serialization.kotlinx.json)
 
     testImplementation(kotlin("test"))
 }
 
 afterEvaluate {
     val fabricKotlinModules = configurations.detachedConfiguration(
-        dependencies.create("net.fabricmc:fabric-language-kotlin:$fabric_kotlin_version")
+        dependencies.create(libs.fabric.language.kotlin.get())
     ).resolvedConfiguration.resolvedArtifacts.map { it.moduleVersion.id.module }.toSet()
 
     bundled.resolvedConfiguration.resolvedArtifacts.forEach { artifact ->
