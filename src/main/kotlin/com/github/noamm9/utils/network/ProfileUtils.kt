@@ -8,8 +8,7 @@ import com.github.noamm9.utils.*
 import com.github.noamm9.utils.dungeons.DungeonListener
 import com.github.noamm9.utils.location.LocationUtils
 import com.github.noamm9.utils.network.cache.*
-import com.github.noamm9.utils.network.data.DungeonStats
-import com.github.noamm9.utils.network.data.MojangData
+import com.github.noamm9.utils.network.data.*
 import com.github.noamm9.websocket.WebSocket
 import io.ktor.client.call.body
 import io.ktor.client.statement.bodyAsText
@@ -20,21 +19,30 @@ import java.util.concurrent.*
 
 internal object ProfileUtils {
     private const val mojang = "https://api.minecraftservices.com/minecraft/profile/lookup/name"
+    private const val playerDB = "https://playerdb.co/api/player/minecraft"
 
     suspend fun getUUIDbyName(name: String): Result<MojangData> {
         val key = name.lowercase()
         MojangCache.check(key)?.let { return it }
 
-        val result = WebUtils.get("$mojang/$key").mapCatching { response ->
+        val result = WebUtils.get("$mojang/$key").recoverCatching { throw MojangUnavailableException(name, it) }.mapCatching { response ->
             if (response.status.value == 429) throw RateLimitedException(name)
             if (! response.status.isSuccess() || response.status.value == 204) {
                 val body = catch { response.bodyAsText() }.orEmpty()
-                throw IOException("$name not found, HTTP ${response.status.value}: ${body.take(100)}")
+                val details = "HTTP ${response.status.value}: ${body.take(100)}"
+                if (response.status.value >= 500) throw MojangUnavailableException(name, IOException(details))
+                throw IOException("$name not found, $details")
             }
-            val mojangData = response.body<MojangData>()
-            MojangCache.addToCache(mojangData)
-            return@mapCatching mojangData
-        }
+            response.body<MojangData>()
+        }.recoverCatching { cause ->
+            if (cause !is RateLimitedException && cause !is MojangUnavailableException) throw cause
+
+            val player = WebUtils.getAs<PlayerDBData>("$playerDB/$key").getOrElse {
+                throw cause.apply { addSuppressed(it) }
+            }.data.player
+
+            MojangData(player.username, player.id)
+        }.onSuccess(MojangCache::addToCache)
 
         if (result.isSuccess) return result
 
@@ -42,10 +50,11 @@ internal object ProfileUtils {
             NoammAddons.logger.error("[${this.javaClass.simpleName}] getUUIDbyName($name) failed: ${it.message}", it)
         }
 
-        if (result.exceptionOrNull() is RateLimitedException) {
-            MojangCache.addFailedToCache(key, TimeUnit.MINUTES.toMillis(5))
+        when (result.exceptionOrNull()) {
+            is RateLimitedException -> MojangCache.addFailedToCache(key, TimeUnit.MINUTES.toMillis(5))
+            is MojangUnavailableException -> MojangCache.addFailedToCache(key, TimeUnit.SECONDS.toMillis(30))
+            else -> MojangCache.addFailedToCache(key)
         }
-        else MojangCache.addFailedToCache(key)
 
         return result
     }
@@ -58,12 +67,12 @@ internal object ProfileUtils {
 
         SecretCache.check(name)?.let { return it }
 
-        return getUUIDbyName(name).mapCatching { mojangData ->
-            NoammAPI.getSecrets(mojangData.uuid).getOrThrow()
-        }.apply {
+        val mojangData = getUUIDbyName(name).getOrElse { return Result.failure(it) }
+
+        return NoammAPI.getSecrets(mojangData.uuid).apply {
             onSuccess { SecretCache.addToCache(name, it) }
             onFailure { error ->
-                if (error is NoammAPI.NoammAPIException || error is RateLimitedException) return@onFailure
+                if (error is NoammAPI.NoammAPIException) return@onFailure
                 SecretCache.addFailedToCache(name)
             }
         }
@@ -73,12 +82,12 @@ internal object ProfileUtils {
         val name = playerName.lowercase()
         ProfileCache.check(name)?.let { return it }
 
-        return getUUIDbyName(name).mapCatching { mojangData ->
-            NoammAPI.getDungeonStats(mojangData.uuid).getOrThrow()
-        }.apply {
+        val mojangData = getUUIDbyName(name).getOrElse { return Result.failure(it) }
+
+        return NoammAPI.getDungeonStats(mojangData.uuid).apply {
             onSuccess { ProfileCache.addToCache(name, it) }
             onFailure { error ->
-                if (error is NoammAPI.NoammAPIException || error is RateLimitedException) return@onFailure
+                if (error is NoammAPI.NoammAPIException) return@onFailure
                 ProfileCache.addFailedToCache(name)
             }
         }
@@ -113,4 +122,5 @@ internal object ProfileUtils {
     }
 
     class RateLimitedException(name: String): IOException("Rate limited while looking up $name")
+    class MojangUnavailableException(name: String, cause: Throwable): IOException("Mojang API unavailable while looking up $name: ${cause.message}", cause)
 }
