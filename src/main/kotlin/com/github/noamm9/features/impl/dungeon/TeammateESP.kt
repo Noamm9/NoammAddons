@@ -62,10 +62,10 @@ object TeammateESP: Feature(
 
     @JvmStatic
     fun shouldHideNametag(entity: Entity): Boolean {
+        if (! enabled) return false
+        if (! drawName.value) return false
+        if (! LocationUtils.inDungeon) return false
         return cache.getOrPut(entity.id) {
-            if (! enabled) return@getOrPut false
-            if (! drawName.value) return@getOrPut false
-            if (! LocationUtils.inDungeon) return@getOrPut false
             DungeonListener.dungeonTeammatesNoSelf.any { it.entity?.id == entity.id }
         }
     }
