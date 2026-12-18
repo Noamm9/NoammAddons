@@ -163,7 +163,7 @@ object ScoreTracker: ISelfInit {
                         if (msg == "a prince falls. +1 bonus score") {
                             ::princeKilled.onKill(S2CPacketDungeonPrince, DungeonEvent.PrinceKilled)
                         }
-                        else if (princeMessages.any { msg.contains(it) }) {
+                        else if (partyAnnounces(msg, princeMessages)) {
                             princeKilled = true
                         }
                     }
@@ -172,7 +172,7 @@ object ScoreTracker: ISelfInit {
                         if (mimicCharmRegex.matches(msg) || msg == "charm you charmed a mimic and captured its shard.") {
                             ::mimicKilled.onKill(S2CPacketDungeonMimic, DungeonEvent.MimicKilled)
                         }
-                        else if (mimicMessages.any { msg.contains(it) }) {
+                        else if (partyAnnounces(msg, mimicMessages)) {
                             mimicKilled = true
                         }
                     }
@@ -186,7 +186,7 @@ object ScoreTracker: ISelfInit {
                         val sender = match.groups["name"]?.value ?: return@let
                         val message = match.groups["message"]?.value ?: return@let
                         if (sender.equals(mc.user.name, true)) return@let
-                        if (batMessages.none(message::contains)) return@let
+                        if (! announces(message, batMessages)) return@let
                         val uuid = MojangCache.getOrNull(sender)?.uuid ?: return@let
                         registerBatKill(uuid)
                     }
@@ -196,6 +196,14 @@ object ScoreTracker: ISelfInit {
     }
 
     fun registerBatKill(uuid: String) = batKillers.size < maxBats && batKillers.add(uuid)
+
+    // Other mods announce kills in party chat. Guild chat, DMs or a teammate asking "mimic dead?" are not announcements.
+    private fun partyAnnounces(msg: String, phrases: Set<String>): Boolean {
+        val message = partyChatRegex.matchEntire(msg)?.groups?.get("message")?.value ?: return false
+        return announces(message, phrases)
+    }
+
+    private fun announces(message: String, phrases: Set<String>) = '?' !in message && phrases.any(message::contains)
 
     private fun KMutableProperty0<Boolean>.onKill(packet: WebSocketPacket, event: DungeonEvent) {
         if (get()) return
