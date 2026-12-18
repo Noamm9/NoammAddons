@@ -279,7 +279,7 @@ object NaCommand: ICommandProvider {
         literal("holdclick") {
             runs { ChatUtils.modMessage("§cInvalid Usage: §f/na holdclick <left|right>") }
 
-            fun toggleHold(key: KeyMapping, name: String) {
+            fun toggleHold(key: KeyMapping, name: String) = ThreadUtils.scheduledTask(1) {
                 key.isDown = ! key.isDown
                 ChatUtils.modMessage(if (key.isDown) "§aHolding $name click" else "§cReleased $name click")
             }
