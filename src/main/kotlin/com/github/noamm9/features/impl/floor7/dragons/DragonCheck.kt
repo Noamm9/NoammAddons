@@ -50,7 +50,7 @@ object DragonCheck {
             }
 
             if (best == null || dragon.timeToSpawn < best.timeToSpawn) best = dragon
-            if (worse == null || dragon.timeToSpawn > best.timeToSpawn) worse = dragon
+            if (worse == null || dragon.timeToSpawn > worse.timeToSpawn) worse = dragon
         }
 
         if (WitherDragons.dragPrio.value) {
