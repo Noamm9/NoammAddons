@@ -41,6 +41,10 @@
     "fabric-api": "*",
     "fabric-language-kotlin": ">=@FABRIC_KOTLIN_VERSION@"
   },
+  "breaks": {
+    "adm": "*",
+    "engineerclient": "*"
+  },
   "custom": {
     "modmenu": {
       "links": {
