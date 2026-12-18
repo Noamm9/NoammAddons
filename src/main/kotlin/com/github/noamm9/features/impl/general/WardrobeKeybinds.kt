@@ -37,9 +37,7 @@ object WardrobeKeybinds: Feature("Make it possible to bind armor slots to your k
     //#endif
     private val keyMap = listOf(36, 37, 38, 39, 40, 41, 42, 43, 44)
 
-    private val hotbarKeyMap by lazy {
-        mc.options.keyHotbarSlots.withIndex().associate { (i, key) -> (key as IKeyMapping).key.value to i }
-    }
+    private val hotbarKeyMap get() = mc.options.keyHotbarSlots.withIndex().associate { (i, key) -> (key as IKeyMapping).key.value to i }
 
     override fun init() {
         register<MainThreadPacketReceivedEvent.Pre> {
