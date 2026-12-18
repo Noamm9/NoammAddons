@@ -58,7 +58,7 @@ object PartyFinder: Feature(), ICommandProvider {
     private val kickedPlayers = Collections.synchronizedSet(HashSet<String>())
 
     private val partyMembersRegex = Regex("^\\s*(\\w{1,16}):?\\s+(Archer|Tank|Berserk|Healer|Mage)\\s*\\((\\d+)\\)\\s*$")
-    private val pfTimeRegex = Regex("(?<![\\w:.])(?:sub\\s*)?(?:(\\d+)[:.]?([0-5])([\\dx])|(\\d{1,2}))(?![\\w:]|\\.\\d)", RegexOption.IGNORE_CASE) // https://regex101.com/r/cFt0mB/1
+    private val pfTimeRegex = Regex("(?<![\\w:.])(?:(?:sub\\s*)?(\\d{1,2})[:.]?([0-5])([\\dx])|sub\\s*(\\d{1,2}))(?![\\w:+]|\\.\\d|\\s*(?:mp|secret))", RegexOption.IGNORE_CASE) // https://regex101.com/r/9FIzMD/1
     private val levelRequiredRegex = Regex("Dungeon Level Required:\\s*(\\d+)")
     private val floorRegex = Regex("Floor:\\s*Floor\\s+(\\w+)")
     private val selectedClassRegex = Regex("Currently Selected: (.+)")
@@ -198,7 +198,7 @@ object PartyFinder: Feature(), ICommandProvider {
                 val (minutes, tens, ones, minutesOnly) = pfTimeRegex.find(event.note.trim())?.destructured ?: return@run null
                 if (minutesOnly.isNotEmpty()) return@run minutesOnly.toInt() * 60
                 return@run minutes.toInt() * 60 + tens.toInt() * 10 + (ones.toIntOrNull() ?: 0)
-            }?.let(maximumSeconds::value::set)
+            }?.let { maximumSeconds.value = maximumSeconds.snapToStep(it.toDouble()) }
             if (previousSettings != Triple(autoKickFloor.value, masterMode.value, maximumSeconds.value)) ConfigManager.save()
 
             if (autoKick.value) ChatUtils.modMessage(
