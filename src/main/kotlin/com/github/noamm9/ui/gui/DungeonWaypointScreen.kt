@@ -11,12 +11,12 @@ import com.github.noamm9.utils.render.Render2D.drawBorder
 import com.github.noamm9.utils.render.Render2D.drawCenteredString
 import com.github.noamm9.utils.render.Render2D.drawRect
 import com.github.noamm9.utils.render.Render2D.drawString
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
-import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 
 class DungeonWaypointScreen(
@@ -48,7 +48,9 @@ class DungeonWaypointScreen(
     private var filled = initialState?.filled ?: true
     private var outline = initialState?.outline ?: true
     private var phase = initialState?.phase ?: true
-    private var selectedColorIndex = colorPalette.indexOfFirst { (it.rgb and 0xFFFFFF) == initialState?.color?.rgb?.and(0xFFFFFF) }.coerceAtLeast(0)
+    private var selectedColorIndex = colorPalette.indexOfFirst {
+        (it.rgb and 0xFFFFFF) == initialState?.color?.rgb?.and(0xFFFFFF)
+    }.coerceAtLeast(0)
 
     private val toggles = listOf(
         Toggle("Filled", { filled }, { filled = it }),
