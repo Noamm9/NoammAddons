@@ -1,6 +1,5 @@
 package com.github.noamm9.mixin;
 
-import com.github.noamm9.compat.InputKt;
 import com.github.noamm9.event.EventBus;
 import com.github.noamm9.event.impl.ContainerEvent;
 import com.github.noamm9.features.impl.general.ItemTooltip;
@@ -11,8 +10,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
@@ -24,7 +21,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,27 +65,6 @@ public abstract class MixinAbstractContainerScreen extends Screen {
     @Inject(method = "extractSlot", at = @At("TAIL"))
     private void onDrawSlotPost(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         EventBus.post(new ContainerEvent.Render.Slot.Post(this, graphics, slot));
-    }
-
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    public void onMouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (EventBus.post(new ContainerEvent.MouseClick(this, event.x(), event.y(), event.button(), event.modifiers()))) {
-            cir.setReturnValue(true);
-        }
-    }
-
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    public void onKeyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (EventBus.post(new ContainerEvent.Keyboard(this, event.key(), (char) event.input(), InputKt.getScanCodeCompat(event), event.modifiers()))) {
-            cir.setReturnValue(true);
-        }
-    }
-
-    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    public void mouseScrolled(double x, double y, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
-        if (EventBus.post(new ContainerEvent.MouseScroll(this, x, y, scrollX, scrollY))) {
-            cir.setReturnValue(true);
-        }
     }
 
     //~ if <26.3 'Identifier;Z)V' -> 'Identifier;)V'
