@@ -47,9 +47,7 @@ object LoadoutKeybinds: Feature("Allows you to bind loadout slots to your keyboa
         41, 42, 43
     )
 
-    private val hotbarKeyMap by lazy {
-        mc.options.keyHotbarSlots.withIndex().associate { (i, key) -> (key as IKeyMapping).key.value to i }
-    }
+    private val hotbarKeyMap get() = mc.options.keyHotbarSlots.withIndex().associate { (i, key) -> (key as IKeyMapping).key.value to i }
 
     override fun init() {
         register<MainThreadPacketReceivedEvent.Pre> {
