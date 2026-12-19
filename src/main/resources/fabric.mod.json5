@@ -16,7 +16,7 @@
     "sources": "https://github.com/Noamm9/NoammAddons",
     "issues": "https://github.com/Noamm9/NoammAddons/issues"
   },
-  "license": "CC0-1.0",
+  "license": "GPL-3.0-only",
   "icon": "assets/noammaddons/icon.png",
   "environment": "*",
   "entrypoints": {

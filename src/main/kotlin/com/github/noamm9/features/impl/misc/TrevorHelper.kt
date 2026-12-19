@@ -34,6 +34,7 @@ import java.awt.Color
 
 /**
  * Based off Nebulune by Starred
+ * Copyright (c) 2025, Starred
  * under BSD-3 Clause license https://github.com/skies-starred/Nebulune/blob/master/LICENSE
  * @link https://github.com/skies-starred/Nebulune/blob/master/src/main/kotlin/foo/starred/nebulune/modules/impl/general/TrevorHelper.kt
  * Modified
@@ -174,7 +175,8 @@ object TrevorHelper: Feature("Helper features for Trevor the Trapper on the Farm
         }
     }
 
-    // Taken from SkyHanni
+    // Taken from SkyHanni under LGPL-2.1 license https://github.com/hannibal002/SkyHanni/blob/beta/LICENSE
+    // https://github.com/hannibal002/SkyHanni/blob/fe51024f9a230f6408e69bd73293c71412bf9c0e/src/main/java/at/hannibal2/skyhanni/features/misc/trevor/TrapperMobArea.kt
     enum class MobArea(val location: String, val pos: BlockPos) {
         OASIS("Oasis", BlockPos(126, 77, - 456)),
         GORGE("Mushroom Gorge", BlockPos(300, 80, - 509)),

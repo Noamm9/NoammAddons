@@ -10,7 +10,8 @@ import kotlin.collections.ArrayDeque
 
 /**
  * Taken from Starred's library
- * Under BSD 3-Clause License
+ * Copyright (c) 2025, Starred
+ * under BSD-3 Clause license https://github.com/skies-starred/library/blob/master/LICENSE
  * https://github.com/skies-starred/library/blob/7a2ddc19f9e1c7356005ff317fbf0eba855935a5/src/main/kotlin/foo/starred/snowbird/api/text/replacer/AbstractTextReplacer.kt
  * Modified by Noamm9
  */

@@ -17,6 +17,8 @@ import kotlin.math.min
 
 /**
  * @author Odin
+ * Copyright (c) 2025, odtheking
+ * under BSD-3 Clause license https://github.com/odtheking/OdinFabric/blob/main/LICENSE
  * @see <a href="https://github.com/odtheking/OdinFabric/blob/c55825af8b8b1080421cf90f61d5a3bdd5e42f14/src/main/kotlin/com/odtheking/odin/utils/ui/TextInputHandler.kt">TextInputHandler</a>
  * Modified
  */
