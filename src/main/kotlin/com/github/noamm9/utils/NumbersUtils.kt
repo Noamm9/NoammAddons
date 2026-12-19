@@ -47,6 +47,7 @@ object NumbersUtils {
 
     fun Double.toFixed(precision: Int): String {
         if (this.isNaN()) return toString()
+        if (precision == 0) return roundToInt().toString()
         val scale = 10.0.pow(precision).toInt()
         val rounded = (this * scale).roundToInt().toDouble() / scale
         val parts = rounded.toString().split(".")
