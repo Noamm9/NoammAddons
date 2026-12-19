@@ -11,12 +11,12 @@ import com.github.noamm9.utils.render.Render2D.drawBorder
 import com.github.noamm9.utils.render.Render2D.drawCenteredString
 import com.github.noamm9.utils.render.Render2D.drawRect
 import com.github.noamm9.utils.render.Render2D.drawString
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
-import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 
 class DungeonWaypointScreen(
@@ -45,10 +45,12 @@ class DungeonWaypointScreen(
         private val swatchGridWidth = SWATCH_SIZE * colorPalette.size + SWATCH_GAP * (colorPalette.size - 1)
     }
 
-    private var filled = true
-    private var outline = true
-    private var phase = true
-    private var selectedColorIndex = 0
+    private var filled = initialState?.filled ?: true
+    private var outline = initialState?.outline ?: true
+    private var phase = initialState?.phase ?: true
+    private var selectedColorIndex = colorPalette.indexOfFirst {
+        (it.rgb and 0xFFFFFF) == initialState?.color?.rgb?.and(0xFFFFFF)
+    }.coerceAtLeast(0)
 
     private val toggles = listOf(
         Toggle("Filled", { filled }, { filled = it }),
@@ -62,15 +64,6 @@ class DungeonWaypointScreen(
 
     private val panelX get() = (Resolution.width - PANEL_WIDTH) / 2
     private val panelY get() = (Resolution.height - PANEL_HEIGHT) / 2
-
-    override fun init() {
-        if (initialState == null) return
-        filled = initialState.filled
-        outline = initialState.outline
-        phase = initialState.phase
-        val initialRgb = initialState.color.rgb and 0xFFFFFF
-        selectedColorIndex = colorPalette.indexOfFirst { (it.rgb and 0xFFFFFF) == initialRgb }.coerceAtLeast(0)
-    }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
         Resolution.push(graphics)
