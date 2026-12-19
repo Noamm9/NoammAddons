@@ -64,4 +64,18 @@ class ListSettingTest {
         restored.read(setting.write())
         assertEquals(listOf(1, 3, 5), restored.value)
     }
+
+    @Test
+    fun `reset restores defaults after edits and reads`() {
+        val setting = ListSetting("Names", mutableListOf("First"))
+        setting.value.add("Second")
+        setting.reset()
+        assertEquals(listOf("First"), setting.value)
+
+        setting.read(JsonParser.parseString("""["Changed"]"""))
+        setting.reset()
+        setting.value.add("Third")
+        setting.reset()
+        assertEquals(listOf("First"), setting.value)
+    }
 }

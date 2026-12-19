@@ -8,6 +8,9 @@ import com.google.gson.JsonElement
 import java.lang.reflect.Type
 
 class ListSetting<V>(name: String, defaults: MutableList<V>, private val type: Type): ConfigHolder<MutableList<V>>(name, defaults.toMutableList()), Savable {
+    init { value = defaults.toMutableList() }
+
+    override fun reset() = ::value.set(defaultValue.toMutableList())
     override fun write() = GsonUtils.gson.toJsonTree(value, type)
     override fun read(element: JsonElement) = ::value.set(GsonUtils.gson.fromJson(element, type))
 
