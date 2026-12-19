@@ -200,16 +200,17 @@ object LeapMenu: Feature("Custom Leap Menu and leap message"), ICustomMenu {
         }
 
         sortTeammates(DungeonListener.dungeonTeammatesNoSelf).take(4).forEachIndexed { i, player ->
+            if (player == null) return@forEachIndexed
             val slotIndex = loadedHeads[player.name]
             if (slotIndex != null) players[i] = LeapMenuPlayer(slotIndex, player)
         }
     }
 
-    fun sortTeammates(teammates: List<DungeonPlayer>): List<DungeonPlayer> {
+    fun sortTeammates(teammates: List<DungeonPlayer>): List<DungeonPlayer?> {
         return when (sorting.value) {
             0 -> teammates.sortedWith(compareBy({ it.clazz.ordinal }, { it.name }))
             1 -> teammates.sortedBy { it.name }
-            2 -> odinSorting(teammates).filterNotNull()
+            2 -> odinSorting(teammates).toList()
             3 -> {
                 val sorted = teammates.toMutableList()
                 sorted.sortWith(Comparator { a, b ->
