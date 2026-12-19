@@ -13,6 +13,16 @@ import com.github.noamm9.utils.render.RenderHelper.width
 import java.awt.Color
 
 object PuzzleSolvers: Feature(), IFeatureWindow {
+    val puzzleCompletionTime by ToggleSetting("Puzzle Completion Time").section("General")
+        .withDescription("Shows the time since you first entered the puzzle room when it is cleared.")
+        .onChange { PuzzleTimer.reset() }
+    val showTicks by ToggleSetting("Show Ticks")
+        .withDescription("Includes server ticks in the completion message.")
+        .showIf { puzzleCompletionTime.value }
+    val personalBest by ToggleSetting("Personal Best")
+        .withDescription("Tracks and shows your fastest time for each puzzle.")
+        .showIf { puzzleCompletionTime.value }
+
     val blaze by ToggleSetting("Enabled").section("Blaze")
     val blazeDoneMessage by ToggleSetting("Blaze Done Message", true).withDescription("Sends a party message when you finish the Blaze puzzle.").showIf { blaze.value }
     val blazeCount by SliderSetting("Blazes to Highlight", 3, 1, 10, 1).showIf { blaze.value }
@@ -76,6 +86,11 @@ object PuzzleSolvers: Feature(), IFeatureWindow {
     val icepath by ToggleSetting("Enabled         ").section("Ice Path")
     val icePathFirstColor by ColorSetting("Next Segment Color", Color.GREEN).showIf { icepath.value }
     val icePathColor by ColorSetting("Segments Color", Color.RED).showIf { icepath.value }
+
+    override fun onDisable() {
+        super.onDisable()
+        PuzzleTimer.reset()
+    }
 
     override fun init() {
         val puzzles = PuzzleSolver::class.sealedSubclasses.mapNotNull { it.objectInstance }
