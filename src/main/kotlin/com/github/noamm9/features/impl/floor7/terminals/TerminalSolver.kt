@@ -115,7 +115,7 @@ object TerminalSolver: Feature("Renders solutions for Floor 7 terminals."), ICus
             val handler = TerminalListener.currentHandler ?: return@register
             if (! handler.enabled()) return@register
             event.isCanceled = true
-            handler.click()
+            handler.click(event.button)
         }
 
         register<ContainerEvent.Keyboard> {
@@ -278,14 +278,14 @@ object TerminalSolver: Feature("Renders solutions for Floor 7 terminals."), ICus
         if (soundsEnabled.value) completionSound.invoke()
     }
 
-    fun Terminal.hoveredClick(): TerminalClick? {
+    fun Terminal.hoveredClick(button: Int? = null): TerminalClick? {
         val slot = hoveredSlot ?: return null
-        return getClickForSlot(slot)?.also(::predict)
+        return getClickForSlot(slot)?.takeIf { this !is RubixTerminal || button == if (it.btn == 0) InputConstants.MOUSE_BUTTON_LEFT else InputConstants.MOUSE_BUTTON_RIGHT }?.also(::predict)
     }
 
-    private fun Terminal.click() {
+    private fun Terminal.click(button: Int? = null) {
         if (TerminalListener.checkFcDelay()) return
-        hoveredClick()?.send()
+        hoveredClick(button)?.send()
     }
 
     private fun Terminal.enabled() = when (this) {

@@ -44,7 +44,7 @@ class TerminalSimScreen(private val sim: SimTerminal): Screen(Component.literal(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, isDoubleClick: Boolean): Boolean {
-        click()
+        click(event.button())
         return true
     }
 
@@ -70,10 +70,10 @@ class TerminalSimScreen(private val sim: SimTerminal): Screen(Component.literal(
 
     override fun isPauseScreen() = false
 
-    private fun click() {
+    private fun click(button: Int? = null) {
         if (isFirstClickDelay()) return
 
-        val click = with(TerminalSolver) { terminal.hoveredClick() } ?: return
+        val click = with(TerminalSolver) { terminal.hoveredClick(button) } ?: return
         applyClick(click)
     }
 
