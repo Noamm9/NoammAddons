@@ -8,7 +8,7 @@ enum class WitherRelic(
     val formalName: String,
     val colorCode: String,
     val cauldronPos: Vec3,
-    val spawnPos: Vec3,
+    val spawnPos: Vec3, // todo small box at the corner that each relic spawns
     val color: Color,
     val coords: Pair<Int, Int>,
 ) {
