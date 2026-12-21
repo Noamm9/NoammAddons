@@ -119,14 +119,15 @@ object BloodCamp: Feature("Features for Blood Room."), IFeatureWindow {
             val item = entity.getItemBySlot(EquipmentSlot.HEAD).takeIf { it.`is`(Items.PLAYER_HEAD) } ?: return@register
             if (ItemUtils.getSkullTexture(item) !in mobSkulls) return@register
 
-            val packetVec = packet.decodePosition(entity)
+            val oldPos = entity.positionCodec.decode(0L, 0L, 0L)
+            val newPos = packet.decodePosition(entity)
 
             val data = bloodMobs.getOrPut(entity) {
-                BloodEntity(packetVec, DungeonListener.currentTime, firstSpawns)
+                BloodEntity(oldPos, DungeonListener.currentTime, firstSpawns)
             }
 
-            val delta = packetVec.subtract(data.lastPosition)
-            data.lastPosition = packetVec
+            val delta = newPos.subtract(data.lastPosition)
+            data.lastPosition = newPos
 
             if (delta.lengthSqr() > 0) data.deltaHistory.addLast(delta)
 
