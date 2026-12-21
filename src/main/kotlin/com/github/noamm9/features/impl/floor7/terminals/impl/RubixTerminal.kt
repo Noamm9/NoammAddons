@@ -2,6 +2,7 @@ package com.github.noamm9.features.impl.floor7.terminals.impl
 
 import com.github.noamm9.features.impl.floor7.terminals.TerminalClick
 import com.github.noamm9.features.impl.floor7.terminals.TerminalSolver
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -53,8 +54,16 @@ object RubixTerminal: Terminal() {
 
     override fun remainingClicks() = solution.sumOf { abs(it.btn) }
 
-    override fun getClickForSlot(slot: Int): TerminalClick? {
-        return solution.find { it.slotId == slot }?.btn?.let { TerminalClick(slot, if (it > 0) 0 else 1) }
+    fun getClickForSlot(slot: Int): TerminalClick? {
+        val click = solution.find { it.slotId == slot } ?: return null
+        return TerminalClick(click.slotId, if (click.btn > 0) 0 else 1)
+    }
+
+    override fun getClickForSlot(slot: Int, button: Int): TerminalClick? {
+        val click = solution.find { it.slotId == slot } ?: return null
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && click.btn > 0) return TerminalClick(slot, 0)
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT && click.btn < 0) return TerminalClick(slot, 1)
+        return null
     }
 
     override fun predict(click: TerminalClick) {

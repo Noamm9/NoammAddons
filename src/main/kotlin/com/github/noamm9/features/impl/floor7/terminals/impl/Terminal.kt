@@ -30,7 +30,7 @@ sealed class Terminal {
         return true
     }
 
-    open fun getClickForSlot(slot: Int) = solution.find { it.slotId == slot }
+    open fun getClickForSlot(slot: Int, button: Int) = solution.find { it.slotId == slot }
 
     open fun predict(click: TerminalClick) {
         solution.remove(click)

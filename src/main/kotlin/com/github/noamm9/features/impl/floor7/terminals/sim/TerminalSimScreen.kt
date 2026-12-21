@@ -9,6 +9,7 @@ import com.github.noamm9.features.impl.floor7.terminals.impl.MelodyTerminal
 import com.github.noamm9.features.impl.floor7.terminals.impl.RubixTerminal
 import com.github.noamm9.utils.*
 import com.github.noamm9.utils.NumbersUtils.toFixed
+import com.mojang.blaze3d.platform.InputConstants
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -51,7 +52,7 @@ class TerminalSimScreen(private val sim: SimTerminal): Screen(Component.literal(
     override fun keyPressed(keyEvent: KeyEvent): Boolean {
         when (keyEvent.key) {
             KeyMappingHelper.getBoundKeyOf(mc.options.keyInventory).value -> onClose()
-            KeyMappingHelper.getBoundKeyOf(mc.options.keyDrop).value -> click()
+            KeyMappingHelper.getBoundKeyOf(mc.options.keyDrop).value -> click(InputConstants.MOUSE_BUTTON_LEFT)
             else -> return super.keyPressed(keyEvent)
         }
 
@@ -70,7 +71,7 @@ class TerminalSimScreen(private val sim: SimTerminal): Screen(Component.literal(
 
     override fun isPauseScreen() = false
 
-    private fun click(button: Int? = null) {
+    private fun click(button: Int) {
         if (isFirstClickDelay()) return
 
         val click = with(TerminalSolver) { terminal.hoveredClick(button) } ?: return
