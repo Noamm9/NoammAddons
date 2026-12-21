@@ -12,6 +12,9 @@ fun ClientboundMoveEntityPacket.hasHorizontalMove() = positionDelta.hasDeltaX() 
 //~ if <26.3 'positionDelta.decode(entity.positionCodec).endPosition()' -> 'entity.positionCodec.decode(xa.toLong(), ya.toLong(), za.toLong())'
 fun ClientboundMoveEntityPacket.decodePosition(entity: Entity): Vec3 = positionDelta.decode(entity.positionCodec).endPosition()
 
+// A zero delta decodes to the codec's base, the last position the server sent for this entity.
+val Entity.serverPosition: Vec3 get() = positionCodec.decode(0L, 0L, 0L)
+
 //~ if <26.3 'position.endPosition()' -> 'values.position()'
 val ClientboundEntityPositionSyncPacket.syncedPosition: Vec3 get() = position.endPosition()
 

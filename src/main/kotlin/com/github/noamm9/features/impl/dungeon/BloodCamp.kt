@@ -3,6 +3,7 @@ package com.github.noamm9.features.impl.dungeon
 import com.github.noamm9.NoammAddons
 import com.github.noamm9.compat.decodePosition
 import com.github.noamm9.compat.hasHorizontalMove
+import com.github.noamm9.compat.serverPosition
 import com.github.noamm9.config.types.*
 import com.github.noamm9.event.impl.*
 import com.github.noamm9.features.Feature
@@ -122,7 +123,7 @@ object BloodCamp: Feature("Features for Blood Room."), IFeatureWindow {
             val packetVec = packet.decodePosition(entity)
 
             val data = bloodMobs.getOrPut(entity) {
-                BloodEntity(packetVec, DungeonListener.currentTime, firstSpawns)
+                BloodEntity(entity.serverPosition, DungeonListener.currentTime, firstSpawns)
             }
 
             val delta = packetVec.subtract(data.lastPosition)
