@@ -55,6 +55,7 @@ object M7Relics: Feature(name = "M7 Relics", description = "A bunch of M7 Relics
         val player: String,
         val pickupTick: Long,
         val pickupDelaySeconds: Double?,
+        var placeTick: Long = 0L,
         var placeTimeSeconds: Double = 0.0,
         var isPlaced: Boolean = false,
         var isPB: Boolean = false
@@ -119,6 +120,7 @@ object M7Relics: Feature(name = "M7 Relics", description = "A bunch of M7 Relics
             for (entity in relicStands) for (entry in activeRelics) {
                 if (! isEntityAtCauldron(entity.position(), entry.relic)) continue
                 val placeTime = (DungeonListener.currentTime - entry.pickupTick) / 20.0
+                entry.placeTick = DungeonListener.currentTime
                 entry.placeTimeSeconds = placeTime.toFixed(2).toDouble()
                 entry.isPlaced = true
 
@@ -131,7 +133,7 @@ object M7Relics: Feature(name = "M7 Relics", description = "A bunch of M7 Relics
             }
 
             if (relicTimes.size == 5 && relicTimes.all { it.isPlaced }) {
-                relicTimes.sortedBy { it.placeTimeSeconds }.forEach { entry ->
+                relicTimes.sortedBy { it.placeTick }.forEach { entry ->
                     val pbSuffix = if (entry.isPB) " §d§lPB!" else ""
                     val pickupSuffix = entry.pickupDelaySeconds?.let { " §7(pickup ${it}s)" }.orEmpty()
                     ChatUtils.modMessage("${entry.relic.coloredName} §aRelic placed in §e${entry.placeTimeSeconds}s§a.$pickupSuffix$pbSuffix")
