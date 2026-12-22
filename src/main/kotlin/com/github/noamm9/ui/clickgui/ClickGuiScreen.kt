@@ -179,10 +179,7 @@ class ClickGuiScreen: Screen(Component.literal("ClickGUI")) {
         }
 
         if (isOverHudButton(mx.toFloat(), my.toFloat())) {
-            if (button == InputConstants.MOUSE_BUTTON_LEFT) {
-                onClose()
-                GuiUtils.setScreen(HudEditorScreen())
-            }
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) GuiUtils.setScreen(HudEditorScreen())
             return true
         }
 
@@ -300,7 +297,7 @@ class ClickGuiScreen: Screen(Component.literal("ClickGUI")) {
         configWindows.add(window)
     }
 
-    override fun onClose() {
+    override fun removed() {
         configWindows.forEach {
             it.clearFocus()
             it.onClose()
@@ -309,6 +306,5 @@ class ClickGuiScreen: Screen(Component.literal("ClickGUI")) {
         searchHandler.listening = false
         MouseHelper.resetCursor()
         ConfigManager.save()
-        super.onClose()
     }
 }
