@@ -110,6 +110,7 @@ object I4Helper: Feature(name = "I4 Helper") {
 
         register<MainThreadPacketReceivedEvent.Post> {
             if (LocationUtils.P3Section != 4) return@register
+            if (! isOnDev()) return@register
             val packet = event.packet as? ClientboundSetEntityDataPacket ?: return@register
             if (level.getEntity(packet.id)?.name?.string == "Active") onComplete()
         }
