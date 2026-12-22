@@ -57,7 +57,7 @@ object ServerUtils: ISelfInit {
 
                 if (sampleSize > 0) {
                     var total = 0L
-                    for (i in 0 until sampleSize) total += pingLog.get(i)
+                    for (i in 1 .. sampleSize) total += pingLog.get(pingLog.size() - i)
                     averagePing = total / sampleSize
                 }
                 else averagePing = currentPing
