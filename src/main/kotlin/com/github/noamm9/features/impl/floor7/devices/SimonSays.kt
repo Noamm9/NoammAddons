@@ -225,7 +225,7 @@ object SimonSays: Feature("Simon Says Solver") {
             when (type) {
                 "terminal", "lever" -> thingsDone ++
                 "device" -> {
-                    if ((thingsDone + 1) >= completed) {
+                    if (completed > thingsDone) {
                         serverTickListener.unregister()
                     }
                 }
