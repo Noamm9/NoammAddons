@@ -4,6 +4,7 @@ import com.github.noamm9.NoammAddons.logger
 import com.github.noamm9.compat.Enderman
 import com.github.noamm9.config.types.ColorSetting
 import com.github.noamm9.config.types.ToggleSetting
+import com.github.noamm9.config.types.DropdownSetting
 import com.github.noamm9.event.impl.*
 import com.github.noamm9.features.Feature
 import com.github.noamm9.init.DataDownloader
@@ -43,10 +44,12 @@ object StarMobESP: Feature(
         section("Settings")
     }
     private val espBats by ToggleSetting("Highlight Bats", true).withDescription("Highlights Bats in Dungeons.")
+    private val mode by DropdownSetting("Highlight Mode", 0, listOf("Always", "2 Color", "Only Inside"))
 
     private val starMobColor by ColorSetting("Star Mob Color", Color.YELLOW, false).section("General Colors").withDescription("Default color for all Starred mobs.")
     private val felColor by ColorSetting("Fel Color", Color.PINK, false).withDescription("The color used for fels.")
     private val batColor by ColorSetting("Bat Color", Color.GREEN, false).withDescription("The color used for highlighted bats.").showIf { espBats.value }
+    private val outsideColor by ColorSetting("Outside Color", Color.GRAY, false).withDescription("The color used for highlighting Starred mobs outside of the current room.").showIf { mode.value == 1 }
 
     private val fakeMiniRooms = setOf("Duncan", "Balcony", "Wizard", "Pit", "Waterfall", "Atlas", "Chambers", "Layers", "Perch", "Golden Oasis") // thanks clear sim
     private val batHealths = setOf(100f, 200f, 400f, 800f)
@@ -54,10 +57,10 @@ object StarMobESP: Feature(
     private const val DECOY_TEXTURE = "ewogICJ0aW1lc3RhbXAiIDogMTU5NTAxMjc4ODI0MywKICAicHJvZmlsZUlkIiA6ICI4MmM2MDZjNWM2NTI0Yjc5OGI5MWExMmQzYTYxNjk3NyIsCiAgInByb2ZpbGVOYW1lIiA6ICJOb3ROb3RvcmlvdXNOZW1vIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlL2RiZmUwOThjNzM2NmZmYWJhYzQ4ZjdkNDY1MDI3MjEyZjZhNzdlZGQ3M2FjYWZjYWQyYzA4NzVmMTFhMDMxYjIiCiAgICB9CiAgfQp9"
     private const val SKELETOR_PRIME_TEXTURE = "ewogICJ0aW1lc3RhbXAiIDogMTYwMDc3NTY0NTk5OSwKICAicHJvZmlsZUlkIiA6ICJiZWNkZGIyOGEyYzg0OWI0YTliMDkyMmE1ODA1MTQyMCIsCiAgInByb2ZpbGVOYW1lIiA6ICJTdFR2IiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzFiZDNhNGY4ZTIyZGIxNWU0ODZhY2FjNWQ0NTZmZjM1ZjM0ZWQ5YWI1YzY0ZWVjMDU3YWZkMjg2NmQ1NTk0MDEiCiAgICB9CiAgfQp9"
 
-    private val starMobs = HashSet<Int>()
+    private val starMobs = HashMap<Int, UniqueRoom>()
     private val checked = HashSet<Int>()
 
-    private val spotMobs = HashSet<Int>()
+    private val spotMobs = HashMap<Int, UniqueRoom>()
     private val notStarred = HashSet<Int>()
 
     // huge thanks to predever (owner of clear.predever.com dungeon sim) for all the spawn locations
@@ -104,11 +107,11 @@ object StarMobESP: Feature(
             else if (entity is Player) {
                 val name = mc.connection?.getPlayerInfo(entity.uuid)?.profile?.name ?: return@register
                 if (! name.equalsOneOf("Shadow Assassin", "Lost Adventurer", "Diamond Guy", "King Midas")) return@register
-                val roomName = ScanUtils.getRoomFromPos(entity.position())?.name ?: return@register
-                if (roomName in fakeMiniRooms) return@register
-                if (roomName == "Stairs" && entity.y > 80) return@register
+                val room = ScanUtils.getRoomFromPos(entity.position()) ?: return@register
+                if (room.name in fakeMiniRooms) return@register
+                if (room.name == "Stairs" && entity.y > 80) return@register
 
-                starMobs.add(entity.id)
+                starMobs.put(entity.id, room)
             }
         }
 
@@ -131,17 +134,24 @@ object StarMobESP: Feature(
         register<CheckEntityGlowEvent> {
             if (! LocationUtils.inDungeon || inBoss) return@register
 
-            if (event.entity.id in starMobs) {
+            var playerRoom = ScanUtils.currentRoom;
+            if (starMobs.containsKey(event.entity.id)) {
+                var isOutside = playerRoom !== starMobs[event.entity.id]
+                if (mode.value == 2 && isOutside) {
+                    return@register
+                }
+
                 val color = if (event.entity is Enderman/* && event.entity.customName?.string == "Dinnerbone"*/) felColor.value
                 else starMobColor.value
 
-                event.color = color
+                event.color = if (mode.value == 1 && isOutside) outsideColor.value else color
                 return@register
             }
 
             if (! espBats.value) return@register
             if (event.entity !is Bat) return@register
             if (event.entity.maxHealth !in batHealths) return@register
+            if (mode.value != 0 && playerRoom !== ScanUtils.getRoomFromPos(event.entity.position())) return@register
             event.color = batColor.value
         }
     }
@@ -151,9 +161,9 @@ object StarMobESP: Feature(
         val id = getMobId(armorStand, name)
 
         val mob = armorStand.level().getEntity(id)
-        if (mob !is ArmorStand && (id !in starMobs || id in spotMobs) && mob != null) {
-            spotMobs.remove(id)
-            starMobs.add(id)
+        if (mob !is ArmorStand && ((! starMobs.containsKey(id)) || spotMobs.containsKey(id)) && mob != null) {
+            var room = spotMobs.remove(id)
+            starMobs.put(id, room ?: ScanUtils.getRoomFromPos(armorStand.position()) ?: return)
             return
         }
 
@@ -162,14 +172,14 @@ object StarMobESP: Feature(
         ) { it !is ArmorStand && it !is ExperienceOrb }
 
         possibleEntities.find {
-            ! starMobs.contains(it.id) && when (it) {
+            ! starMobs.containsKey(it.id) && when (it) {
                 is Player -> ! it.isInvisible && it.uuid.version() == 2 && it != player
                 is WitherBoss -> false
                 is AbstractArrow -> false
                 else -> true
             }
         }?.let {
-            starMobs.add(it.id)
+            starMobs.put(it.id, ScanUtils.getRoomFromPos(armorStand.position()) ?: return)
         }
     }
 
@@ -180,7 +190,10 @@ object StarMobESP: Feature(
         if (mob == null || mob is ArmorStand) return
 
         notStarred.add(id)
-        if (spotMobs.remove(id)) starMobs.remove(id)
+        if (spotMobs.containsKey(id)) {
+            spotMobs.remove(id)
+            starMobs.remove(id)
+        }
     }
 
     private fun checkSpawnSpot(entity: Entity) {
@@ -199,8 +212,8 @@ object StarMobESP: Feature(
         if (spot.pos.distSqr(pos) > 2) return
         if (entity.id !in spot.pack.mobs && spot.pack.mobs.size >= spot.pack.count) return
         spot.pack.mobs.add(entity.id)
-        starMobs.add(entity.id)
-        spotMobs.add(entity.id)
+        starMobs.put(entity.id, room)
+        spotMobs.put(entity.id, room)
     }
 
     fun excludeEntity(entity: Entity): Boolean {
