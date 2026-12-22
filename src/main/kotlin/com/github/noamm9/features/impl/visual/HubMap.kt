@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.state.TextDisplayEntityRenderState
@@ -62,6 +63,7 @@ object HubMap: Feature("Replaces the SkyBlock Hub world map with a custom image.
 
     private var reloadJob: Job? = null
     private var animationJob: Job? = null
+    private val mapRendered = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var textureLoaded = false
 
     override fun init() {
@@ -89,6 +91,7 @@ object HubMap: Feature("Replaces the SkyBlock Hub world map with a custom image.
         val first = firstMapLine
         val last = lastMapLine
         ci.cancel()
+        mapRendered.trySend(Unit)
 
         poseStack.last().pose().apply {
             rotate(Math.PI.toFloat(), 0f, 1f, 0f)
@@ -183,6 +186,7 @@ object HubMap: Feature("Replaces the SkyBlock Hub world map with a custom image.
             var frame = 0
             var deadline = System.currentTimeMillis() + gif.frameDelay(frame)
             while (isActive) {
+                mapRendered.receive()
                 frame = (frame + 1) % gif.frameCount
                 val nextWall = withContext(Dispatchers.IO) { bufferedToNative(gif.getFrame(frame)) }
                 delay(deadline - System.currentTimeMillis())
@@ -203,7 +207,7 @@ object HubMap: Feature("Replaces the SkyBlock Hub world map with a custom image.
         }
     }
 
-    private fun GifDecoder.GifImage.frameDelay(frame: Int) = getDelay(frame) * 10L
+    private fun GifDecoder.GifImage.frameDelay(frame: Int) = maxOf(getDelay(frame) * 10L, 20L)
 
     private fun bindStaticTexture(bytes: ByteArray) {
         val image = ImageIO.read(bytes.inputStream()) ?: return msg("Failed to decode image, unsupported format or corrupt data (${bytes.size} bytes)")
