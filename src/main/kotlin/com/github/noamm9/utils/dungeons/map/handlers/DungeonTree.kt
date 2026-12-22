@@ -46,8 +46,7 @@ object DungeonTree: ISelfInit {
 
     private fun DoorTile.connects(room1: UniqueRoom?, room2: UniqueRoom?): Boolean {
         if (room1 == null || room2 == null) return false
-        val rooms = roomTiles.mapNotNull { it.uniqueRoom }
-        return rooms.size == 2 && room1 in rooms && room2 in rooms
+        return borders(room1) && borders(room2)
     }
 
     fun getBloodRush(): List<UniqueRoom> = bloodRushCache ?: run {
