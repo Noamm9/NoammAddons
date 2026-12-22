@@ -31,6 +31,19 @@ object ChatFeatures: Feature(jsonName = "Chat", description = "Useful tweaks for
 
     //#if CHEAT
     private val autoDialogue by ToggleSetting("Auto dialogue").withDescription("Automatically continues dialogues with NPCs.")
+
+    // Choices that spend items, leave the area or have a varying correct answer, so the player has to pick.
+    private val manualDialogueOptions = setOf(
+        "[buy tip]",
+        "[trade]",
+        "[deal.]",
+        "[give materials]",
+        "[enter time chamber]",
+        "[start contest]",
+        "[leave]",
+        "[the high level]",
+        "[❈]", // Geo's gemstone quiz
+    )
     //#endif
 
     private val uselessMessages by lazy { DataDownloader.loadJson<List<String>>("uselessMessages.json").map(::Regex) }
@@ -83,17 +96,16 @@ object ChatFeatures: Feature(jsonName = "Chat", description = "Useful tweaks for
         }
 
         //#if CHEAT
-        // https://github.com/jcnlk/quoi/blob/6e74cc3536aa1db91fe4a134254668a96c2ea072/src/main/kotlin/quoi/module/impl/general/chat/impl/AutoDialogue.kt#L4
+        // https://github.com/jcnlk/quoi/blob/f0358c4d0ccbaff37277426c60dcf3b47a00e2de/src/main/kotlin/quoi/module/impl/general/chat/impl/AutoDialogue.kt
         register<ChatMessageEvent> {
             if (! autoDialogue.value) return@register
-            if ("[BARBARIANS] [MAGES]" in event.unformattedText) return@register
             if (! event.unformattedText.startsWith("Select an option: ")) return@register
+            if ("[BARBARIANS] [MAGES]" in event.unformattedText || "🡺" in event.unformattedText) return@register
 
-            fun firstOption(c: Component): ClickEvent? = (c.style.clickEvent as? ClickEvent.RunCommand
-                ?: c.style.clickEvent as? ClickEvent.Custom)
-                ?: c.siblings.firstNotNullOfOrNull { firstOption(it) }
+            val options = dialogueOptions(event.component)
+            val index = dialogueOptionIndex(options.map { it.string.removeFormatting().trim().lowercase() }) ?: return@register
 
-            when (val option = firstOption(event.component)) {
+            when (val option = options[index].style.clickEvent) {
                 is ClickEvent.RunCommand -> ChatUtils.sendCommand(option.command)
                 is ClickEvent.Custom -> ServerboundCustomClickActionPacket(option.id, option.payload).send()
                 else -> return@register
@@ -101,6 +113,36 @@ object ChatFeatures: Feature(jsonName = "Chat", description = "Useful tweaks for
         }
         //#endif
     }
+
+    //#if CHEAT
+    private fun dialogueOptions(component: Component): List<Component> {
+        val click = component.style.clickEvent
+        if (click is ClickEvent.RunCommand || click is ClickEvent.Custom) return listOf(component)
+        return component.siblings.flatMap(::dialogueOptions)
+    }
+
+    /** Returns the index of the option to click, or null when the choice is left to the player. */
+    private fun dialogueOptionIndex(options: List<String>): Int? {
+        val first = options.firstOrNull() ?: return null
+        val second = options.getOrNull(1)
+
+        return when {
+            // Krevius and Grelius kill the player for picking the first option.
+            "here to cause trouble" in first -> if (second == "[i have a letter of recommendation]") 1 else null
+            first == "[no]" && second == "[yes]" -> 1
+            first == "[chocolate?]" && second == "[caramel?]" -> 1
+            first == "[30]" && second == "[40]" -> 1
+            first == "[3]" && second == "[4]" -> null
+            first == "[5,000]" && second == "[26,000]" -> null
+            first == "[yes]" && second == "[no]" -> null
+            first.startsWith("[they go from 0 to ") -> null
+            first.startsWith("[from first to last they are ") -> null
+            first.startsWith("[teleport ") -> null
+            first in manualDialogueOptions -> null
+            else -> 0
+        }
+    }
+    //#endif
 
     private fun getHoveredMsg(): String {
         val chatHud = (mc.gui.hud.chat as? IChatComponent) ?: return ""
