@@ -90,8 +90,8 @@ object PetUtils: ISelfInit {
                 val hasCustomSkin = nameStr.contains("✦")
                 val rarity = ItemRarity.byBaseColor(name.take(2))
                 val customSkinRarity = if (hasCustomSkin) run {
-                    val i = name.indexOf('✦').takeUnless { it == - 1 } ?: return@run null
-                    val code = "§" + name.substring(i - 3).take(3).trim().substringAfter("§")
+                    val i = nameStr.indexOf('✦').takeUnless { it == - 1 } ?: return@run null
+                    val code = "§" + nameStr.substring(i - 3).take(3).trim().substringAfter("§")
                     ItemRarity.byBaseColor(code)
                 }
                 else null
@@ -241,7 +241,7 @@ object PetUtils: ISelfInit {
             return@run "$color$name"
         }
 
-        val heldItem = catch {
+        val heldItem = lore.firstOrNull { "Held Item: " in it }?.removeFormatting()?.substringAfter("Held Item: ")?.trim() ?: catch {
             val sbid = petInfo.get("heldItem").asString?.takeUnless { it.isBlank() || it == "null" || it == "NONE" }
             sbid?.lowercase()?.split("_")?.joinToString(" ") { it.uppercaseFirst() }?.removePrefix("Pet Item")?.trim()
         }
@@ -355,7 +355,7 @@ object PetUtils: ISelfInit {
             if (withLevel && level != null) append("§7[Lvl $level] ")
             if (rarity != null) append(rarity.baseColor.toString())
             append(cleanName(name))
-            if (hasCustomSkin) append(" ${customSkinRarity?.baseColor.toString()}✦")
+            if (hasCustomSkin) append(" ${customSkinRarity?.baseColor ?: ""}✦")
         }
 
         fun matches(
@@ -369,7 +369,7 @@ object PetUtils: ISelfInit {
             val withRarity = rarity == null || rarity.baseColor == this.rarity?.baseColor
             val withSkin = if (hasCustomSkin) this.hasCustomSkin else true
             val withItem = heldItem == null || heldItem.trim().equals(this.heldItem?.trim(), ignoreCase = true)
-            val withSkinRarity = customSkinRarity == null || customSkinRarity == this.customSkinRarity
+            val withSkinRarity = customSkinRarity == null || this.customSkinRarity == null || customSkinRarity == this.customSkinRarity
 
             return withName && withRarity && withSkin && withItem && withSkinRarity
         }
