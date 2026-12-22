@@ -11,6 +11,7 @@ import com.github.noamm9.utils.MathUtils.add
 import com.github.noamm9.utils.MathUtils.toVec
 import com.github.noamm9.utils.NumbersUtils.toFixed
 import com.github.noamm9.utils.dungeons.DungeonListener
+import com.github.noamm9.utils.dungeons.enums.TerminalSection
 import com.github.noamm9.utils.location.LocationUtils
 import com.github.noamm9.utils.render.Render2D.drawString
 import com.github.noamm9.utils.render.RenderHelper.width
@@ -55,7 +56,6 @@ object SimonSays: Feature("Simon Says Solver") {
     private val alertSound by ToggleSetting("Alert Sound", true).showIf { alertsEnabled.value }.withDescription("Plays a sound when the device fails")
     private val showTitle by ToggleSetting("Show Title", true).showIf { alertsEnabled.value }.withDescription("Shows a title when the device fails")
 
-    private val deviceRegex = Regex("(.+) (activated|completed) a (terminal|device|lever)! \\((\\d)/(\\d)\\)")
     private val startRegex = Regex("^\\[BOSS] Goldor: Who dares trespass into my domain\\?$")
     private val obsidians = (120 .. 123).flatMap { y -> (92 .. 95).map { z -> BlockPos(111, y, z) } }
     private val buttons = (120 .. 123).flatMap { y -> (92 .. 95).map { z -> BlockPos(110, y, z) } }
@@ -71,7 +71,6 @@ object SimonSays: Feature("Simon Says Solver") {
     private var sequenceLength = 0
     private var stage = 0
 
-    private var thingsDone = 0
     private var ticks = 0
     private var canBreak = false
     private var wasBroken = false
@@ -198,38 +197,25 @@ object SimonSays: Feature("Simon Says Solver") {
 
         register<ChatMessageEvent> {
             if (LocationUtils.F7Phase != 3) return@register
-            val msg = event.unformattedText
+            if (! startRegex.matches(event.unformattedText)) return@register
+            startTick = DungeonListener.currentTime
+            serverTickListener.register()
+            resetSolver()
+            reset()
+        }
 
-            if (startRegex.matches(msg)) {
-                resetSolver()
-                reset()
-                serverTickListener.register()
-                startTick = DungeonListener.currentTime
-                return@register
-            }
+        register<DungeonEvent.TerminalStageEvent.Task> {
+            if (event.section != TerminalSection.S1) return@register ChatUtils.chat("1")
+            if (event.task != TerminalSection.Task.DEVICE) return@register ChatUtils.chat("2")
+            val name = event.player?.name ?: return@register ChatUtils.chat("3")
+            val position = level.players().find { it.gameProfile.name == name }?.position()
+                ?: lastKnownPositions[name] ?: return@register ChatUtils.chat("4")
+            if (position.distanceToSqr(deviceCenter) > 25) return@register ChatUtils.chat("5")
 
-            val (name, _, type, completedStr, _) = deviceRegex.find(msg)?.destructured ?: return@register
-            val completed = completedStr.toIntOrNull() ?: 0
-
-            if (type == "device") {
-                val position = level.players().find { it.gameProfile.name == name }?.position() ?: lastKnownPositions[name]
-                if (position != null && position.distanceToSqr(deviceCenter) <= 25) {
-                    resetSolver()
-                    val time = (DungeonListener.currentTime - startTick) / 20.0
-                    ChatUtils.modMessage("&bSimon Says Took §e${time.toFixed(2)}s&b to complete!")
-                }
-            }
-
-            if (! serverTickListener.isActive) return@register
-
-            when (type) {
-                "terminal", "lever" -> thingsDone ++
-                "device" -> {
-                    if ((thingsDone + 1) >= completed) {
-                        serverTickListener.unregister()
-                    }
-                }
-            }
+            serverTickListener.unregister()
+            resetSolver()
+            val time = (DungeonListener.currentTime - startTick) / 20.0
+            ChatUtils.modMessage("&bSimon Says Took §e${time.toFixed(2)}s&b to complete!")
         }
     }
 
@@ -283,7 +269,6 @@ object SimonSays: Feature("Simon Says Solver") {
     private fun reset() {
         serverTickListener.unregister()
         lastKnownPositions.clear()
-        thingsDone = 0
         ticks = 0
         canBreak = false
         wasBroken = false
