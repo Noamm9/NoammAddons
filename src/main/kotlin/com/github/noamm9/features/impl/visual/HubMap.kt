@@ -207,7 +207,7 @@ object HubMap: Feature("Replaces the SkyBlock Hub world map with a custom image.
         }
     }
 
-    private fun GifDecoder.GifImage.frameDelay(frame: Int) = maxOf(getDelay(frame) * 10L, 20L)
+    private fun GifDecoder.GifImage.frameDelay(frame: Int) = (getDelay(frame) * 10L).takeIf { it > 0 } ?: 100
 
     private fun bindStaticTexture(bytes: ByteArray) {
         val image = ImageIO.read(bytes.inputStream()) ?: return msg("Failed to decode image, unsupported format or corrupt data (${bytes.size} bytes)")
