@@ -1,5 +1,6 @@
 package com.github.noamm9.features.impl.dungeon.solvers.puzzles
 
+import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.event.impl.DungeonEvent
 import com.github.noamm9.event.impl.PlayerInteractEvent
 import com.github.noamm9.features.impl.dungeon.solvers.PuzzleSolvers
@@ -20,9 +21,7 @@ import com.github.noamm9.utils.render.world.Render3D.renderTracer
 import com.github.noamm9.utils.render.world.RenderContext
 import net.minecraft.core.BlockPos
 import net.minecraft.tags.BlockTags
-import net.minecraft.world.level.block.Block
-import net.minecraft.world.level.block.Blocks
-import net.minecraft.world.level.block.ChestBlock
+import net.minecraft.world.level.block.*
 import net.minecraft.world.phys.Vec3
 
 object WaterBoardSolver: PuzzleSolver {
@@ -101,6 +100,7 @@ object WaterBoardSolver: PuzzleSolver {
     }
 
     override fun onInteract(event: PlayerInteractEvent.RIGHT_CLICK.BLOCK) {
+        if (mc.player?.isCrouching == true) return
         if (patternId == - 1) return
         if (solution.isEmpty()) return
         val center = center ?: return
