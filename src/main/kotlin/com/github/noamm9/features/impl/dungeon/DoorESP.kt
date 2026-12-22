@@ -80,9 +80,9 @@ object DoorESP: Feature(
 
             for (tile in DungeonScanner.doorTiles) {
                 if (tile.type == DoorType.ENTRANCE) continue
-                val isFairy = (NoammAddons.isCheat || ScanUtils.currentRoom?.name == "Fairy") && DungeonTree.isFairy(tile)
                 val isFairyEntrance = tile == fairyEntrance
                 val isFairyExit = NoammAddons.isCheat && DungeonTree.isFairyExit(tile)
+                val isFairy = (isFairyExit || ! NoammAddons.isCheat && currentRoom?.name == "Fairy") && DungeonTree.isFairy(tile)
                 val isFairyDoor = isFairyEntrance || isFairyExit
                 val opened = if (isFairyEntrance) fairyEntered else tile.opened
                 val state = if (isFairyExit) fairyEntrance?.state ?: tile.state else tile.state
@@ -112,8 +112,7 @@ object DoorESP: Feature(
                 if (! normalDoors.value || currentRoom == null) continue
                 if (hideUndiscovered && tile.state == RoomState.UNDISCOVERED && ! isFairy) continue
 
-                val tiles = tile.roomTiles.mapNotNull(RoomTile::uniqueRoom)
-                if (currentRoom !in tiles) continue
+                if (! tile.borders(currentRoom)) continue
                 if (tile.type.equalsOneOf(DoorType.BLOOD, DoorType.WITHER) && tile !in passedDoors) continue
 
                 event.ctx.renderBoxBounds(
@@ -126,7 +125,7 @@ object DoorESP: Feature(
                 )
 
                 if (! showText) continue
-                val nextRoom = tiles.find { it != currentRoom } ?: continue
+                val nextRoom = tile.roomTiles.mapNotNull(RoomTile::uniqueRoom).find { it != currentRoom } ?: continue
 
                 var width = 0
                 val text = buildString {

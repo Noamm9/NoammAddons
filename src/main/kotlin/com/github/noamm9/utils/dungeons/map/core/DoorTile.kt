@@ -28,6 +28,7 @@ class DoorTile(override val x: Int, override val z: Int, var type: DoorType, pri
     }
 
     val roomTiles get() = roomTileIndices.mapNotNull { grid[it] as? RoomTile }
+    fun borders(room: UniqueRoom) = roomTileIndices.any { (grid[it] as? RoomTile)?.uniqueRoom == room }
     val roomTileIndices = buildList {
         val (row, column) = getGridPos()
         val rowEven = row and 1 == 0
