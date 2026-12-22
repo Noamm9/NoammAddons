@@ -1,7 +1,5 @@
 package com.github.noamm9.ui.hud
 
-import com.mojang.blaze3d.platform.InputConstants
-
 import com.github.noamm9.config.ConfigManager
 import com.github.noamm9.features.FeatureManager
 import com.github.noamm9.ui.clickgui.components.settings.Style
@@ -14,16 +12,14 @@ import com.github.noamm9.utils.render.Render2D.drawLine
 import com.github.noamm9.utils.render.Render2D.drawRect
 import com.github.noamm9.utils.render.Render2D.drawString
 import com.github.noamm9.utils.render.RenderHelper.width
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import java.awt.Color
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
+import kotlin.math.*
 
 class HudEditorScreen: Screen(Component.literal("HudEditor")) {
     private companion object {
@@ -330,8 +326,7 @@ class HudEditorScreen: Screen(Component.literal("HudEditor")) {
         return true
     }
 
-    override fun onClose() {
+    override fun removed() {
         ConfigManager.save()
-        super.onClose()
     }
 }
