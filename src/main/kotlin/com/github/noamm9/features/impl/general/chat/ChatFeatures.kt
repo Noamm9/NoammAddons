@@ -31,6 +31,18 @@ object ChatFeatures: Feature(jsonName = "Chat", description = "Useful tweaks for
 
     //#if CHEAT
     private val autoDialogue by ToggleSetting("Auto dialogue").withDescription("Automatically continues dialogues with NPCs.")
+
+    private val manualDialogueOptions = setOf(
+        "[buy tip]",
+        "[trade]",
+        "[deal.]",
+        "[give materials]",
+        "[enter time chamber]",
+        "[start contest]",
+        "[leave]",
+        "[the high level]",
+        "[❈]" // Geo's gemstone quiz
+    )
     //#endif
 
     private val uselessMessages by lazy { DataDownloader.loadJson<List<String>>("uselessMessages.json").map(::Regex) }
@@ -83,21 +95,31 @@ object ChatFeatures: Feature(jsonName = "Chat", description = "Useful tweaks for
         }
 
         //#if CHEAT
-        // https://github.com/jcnlk/quoi/blob/6e74cc3536aa1db91fe4a134254668a96c2ea072/src/main/kotlin/quoi/module/impl/general/chat/impl/AutoDialogue.kt#L4
+        // Taken from quoi by jcnlk
+        // under GPL-3.0 license https://github.com/jcnlk/quoi/blob/multiversion/LICENSE
+        // https://github.com/jcnlk/quoi/blob/f0358c4d0ccbaff37277426c60dcf3b47a00e2de/src/main/kotlin/quoi/module/impl/general/chat/impl/AutoDialogue.kt
         register<ChatMessageEvent> {
             if (! autoDialogue.value) return@register
-            if ("[BARBARIANS] [MAGES]" in event.unformattedText) return@register
             if (! event.unformattedText.startsWith("Select an option: ")) return@register
+            if (event.unformattedText.containsOneOf("[BARBARIANS] [MAGES]", "🡺")) return@register
 
-            fun firstOption(c: Component): ClickEvent? = (c.style.clickEvent as? ClickEvent.RunCommand
-                ?: c.style.clickEvent as? ClickEvent.Custom)
-                ?: c.siblings.firstNotNullOfOrNull { firstOption(it) }
-
-            when (val option = firstOption(event.component)) {
-                is ClickEvent.RunCommand -> ChatUtils.sendCommand(option.command)
-                is ClickEvent.Custom -> ServerboundCustomClickActionPacket(option.id, option.payload).send()
-                else -> return@register
+            val options = event.component.siblings.filter { it.style.clickEvent is ClickEvent.Custom }
+            val first = options.getOrNull(0)?.string?.removeFormatting()?.trim()?.lowercase().orEmpty()
+            val second = options.getOrNull(1)?.string?.removeFormatting()?.trim()?.lowercase().orEmpty()
+            val index = when {
+                "here to cause trouble" in first -> if (second == "[i have a letter of recommendation]") 1 else return@register
+                first == "[no]" && second == "[yes]" -> 1
+                first == "[chocolate?]" && second == "[caramel?]" -> 1
+                first == "[30]" && second == "[40]" -> 1
+                first == "[3]" && second == "[4]" -> return@register
+                first == "[5,000]" && second == "[26,000]" -> return@register
+                first.startsWithOneOf("[they go from 0 to ", "[from first to last they are ", "[teleport ") -> return@register
+                first in manualDialogueOptions || (first == "[yes]" && second == "[no]") -> return@register
+                else -> 0
             }
+
+            val click = options.getOrNull(index)?.style?.clickEvent as? ClickEvent.Custom ?: return@register
+            ServerboundCustomClickActionPacket(click.id, click.payload).send()
         }
         //#endif
     }
