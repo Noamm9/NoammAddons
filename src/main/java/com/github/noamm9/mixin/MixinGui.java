@@ -11,8 +11,7 @@ import com.github.noamm9.features.impl.visual.*;
 import com.github.noamm9.utils.ChatUtils;
 import com.github.noamm9.utils.location.LocationUtils;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.*;
@@ -46,22 +45,19 @@ public abstract class MixinGui {
         if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideFoodbar().getValue()) ci.cancel();
     }
 
-    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
-    private void aaaaa(ContextualBar instance, GuiGraphicsExtractor guiGraphicsExtractor, DeltaTracker deltaTracker, Operation<Void> original) {
-        if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue()) return;
-        original.call(instance, guiGraphicsExtractor, deltaTracker);
+    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+    private boolean aaaaa(ContextualBar instance, GuiGraphicsExtractor guiGraphicsExtractor, DeltaTracker deltaTracker) {
+        return ! (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue());
     }
 
-    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractExperienceLevel(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I)V"))
-    private void bbbbb(GuiGraphicsExtractor graphics, Font font, int experienceLevel, Operation<Void> original) {
-        if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue() && ! PlayerHud.getKeepXpLevel().getValue()) return;
-        original.call(graphics, font, experienceLevel);
+    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractExperienceLevel(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I)V"))
+    private boolean bbbbb(GuiGraphicsExtractor graphics, Font font, int experienceLevel) {
+        return ! (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue() && ! PlayerHud.getKeepXpLevel().getValue());
     }
 
-    @WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
-    private void ccccc(ContextualBar instance, GuiGraphicsExtractor guiGraphicsExtractor, DeltaTracker deltaTracker, Operation<Void> original) {
-        if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue()) return;
-        original.call(instance, guiGraphicsExtractor, deltaTracker);
+    @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+    private boolean ccccc(ContextualBar instance, GuiGraphicsExtractor guiGraphicsExtractor, DeltaTracker deltaTracker) {
+        return ! (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue());
     }
 
     @ModifyExpressionValue(method = { "extractPlayerHealth", "extractVehicleHealth" }, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;guiHeight()I"))
