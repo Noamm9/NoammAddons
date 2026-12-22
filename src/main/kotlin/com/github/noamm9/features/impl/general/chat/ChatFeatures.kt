@@ -95,9 +95,11 @@ object ChatFeatures: Feature(jsonName = "Chat", description = "Useful tweaks for
         }
 
         //#if CHEAT
-        // Taken from quoi by jcnlk
-        // under GPL-3.0 license https://github.com/jcnlk/quoi/blob/multiversion/LICENSE
-        // https://github.com/jcnlk/quoi/blob/f0358c4d0ccbaff37277426c60dcf3b47a00e2de/src/main/kotlin/quoi/module/impl/general/chat/impl/AutoDialogue.kt
+        /**
+         * modified quoi (GPL-3.0, used with permission)
+         * copyright (c) 2026, jcnlk
+         * original: https://github.com/jcnlk/quoi/blob/f0358c4d0ccbaff37277426c60dcf3b47a00e2de/src/main/kotlin/quoi/module/impl/general/chat/impl/AutoDialogue.kt
+         */
         register<ChatMessageEvent> {
             if (! autoDialogue.value) return@register
             if (! event.unformattedText.startsWith("Select an option: ")) return@register
