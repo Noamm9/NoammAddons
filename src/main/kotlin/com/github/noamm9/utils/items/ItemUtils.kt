@@ -24,7 +24,6 @@ object ItemUtils {
     val ItemStack.skyblockId: String
         get() {
             if (isEmpty) return ""
-            val name = hoverName.unformattedText
             val customData = customData
             var sbItemID: String? = null
 
@@ -71,7 +70,7 @@ object ItemUtils {
                 return "POTION-${potion.uppercase()}-$level${if (customData.getBooleanOr("enhanced", false)) "-ENHANCED" else ""}"
             }
 
-            if (sbItemID == "ATTRIBUTE_SHARD" || (sbItemID == null && isShard(name, lore))) return getShardIdFromName(name)
+            if (sbItemID == "ATTRIBUTE_SHARD" || (sbItemID == null && isShard(hoverName.unformattedText, lore))) return getShardIdFromName(hoverName.unformattedText)
 
             return sbItemID.orEmpty()
         }
