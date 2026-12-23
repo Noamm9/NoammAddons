@@ -22,10 +22,10 @@ object SalvageOverlay: Feature("Highlights salvageable dungeon gear.") {
         register<ContainerEvent.Render.Slot.Pre> {
             if (! LocationUtils.inSkyblock) return@register
             val stack = event.slot.item.takeUnless { it.isEmpty } ?: return@register
+            val statBoost = stack.customData.getInt("baseStatBoostPercentage").getOrNull() ?: return@register
             if (stack in PlayerUtils.getArmor()) return@register
             if (stack.skyblockId in blacklist) return@register
             if (stack.hoverName.string.contains("✪")) return@register
-            val statBoost = stack.customData.getInt("baseStatBoostPercentage").getOrNull() ?: return@register
             event.slot.highlight(event.context, if (statBoost == 50) base50.value else under50.value, 1)
         }
     }
