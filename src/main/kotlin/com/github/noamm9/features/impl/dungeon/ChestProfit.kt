@@ -307,11 +307,11 @@ object ChestProfit: Feature("Dungeon Chest Profit Calculator") {
     }
 
     private fun getChestCost(cleanLore: List<String>): Long {
-        return cleanLore.firstNotNullOfOrNull { line ->
-            if (line.contains("FREE")) 0L
-            else if (line.contains(" Coins")) line.substringBefore(" ").replace(",", "").toLongOrNull()
-            else null
-        } ?: 0L
+        return cleanLore.dropWhile { it != "Cost" }.sumOf { line ->
+            if (line == "Dungeon Chest Key") getPrice("DUNGEON_CHEST_KEY")
+            else if (line.contains(" Coins")) line.substringBefore(" ").replace(",", "").toLongOrNull() ?: 0L
+            else 0L
+        }
     }
 
     private fun getEssenceValue(text: String): Long {
