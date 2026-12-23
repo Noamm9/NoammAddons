@@ -35,7 +35,7 @@ object AutoBlazeDagger: Feature("Automatically swaps to the correct dagger for b
             }
         }
 
-        register<MainThreadPacketReceivedEvent.Pre>(EventPriority.HIGH) {
+        register<MainThreadPacketReceivedEvent.Pre>(EventPriority.HIGH, receiveCancelled = true) {
             val packet = event.packet as? ClientboundSetSubtitleTextPacket ?: return@register
             Dagger.updateActiveFromTitle(packet.text.unformattedText) ?: return@register
             clicked = false
