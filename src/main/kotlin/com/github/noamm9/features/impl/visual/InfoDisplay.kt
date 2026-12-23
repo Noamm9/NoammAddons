@@ -63,8 +63,7 @@ object InfoDisplay: Feature("Displays the system time, clicks per second, FPS, a
         @Suppress("RemoveRedundantQualifierName")
         hudElements.add(object: HudElement() {
             override val name = "CPS Display"
-            override val toggle get() = InfoDisplay.enabled
-            override val shouldDraw get() = cpsDisplay.value
+            override val toggle get() = InfoDisplay.enabled && cpsDisplay.value
 
             private var textLeft = 0
 
