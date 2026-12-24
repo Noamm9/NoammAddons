@@ -27,7 +27,7 @@ object DataDownloader {
         val connection = URI.create(HASH_URL).toURL().openConnection() as HttpsURLConnection
         connection.setRequestProperty("User-Agent", LOGGER.name)
 
-        val remoteHash = connection.inputStream.bufferedReader().use(BufferedReader::readText)
+        val remoteHash = connection.inputStream.bufferedReader().use(BufferedReader::readText).trim()
         val localHash = if (versionFile.exists()) versionFile.readText().trim() else null
 
         if (remoteHash != localHash || ! modDataPath.exists()) {
@@ -59,13 +59,11 @@ object DataDownloader {
         LOGGER.error("Error while updating @MOD_NAME@-data", it)
     }
 
-    private fun unzip(zipFilePath: Path) = ZipInputStream(zipFilePath.inputStream()).use { zis ->
+    private fun unzip(zipFilePath: Path) = ZipFile(zipFilePath.toFile()).use { zip ->
         val root = modDataPath.toAbsolutePath().normalize()
         var rootDirName: String? = null
 
-        while (true) {
-            val entry = zis.nextEntry ?: break
-
+        for (entry in zip.entries()) {
             if (rootDirName == null) rootDirName = entry.name.substringBefore('/') + "/"
 
             val entryName = entry.name.removePrefix(rootDirName).ifEmpty { continue }
@@ -76,10 +74,8 @@ object DataDownloader {
             if (entry.isDirectory) targetPath.createDirectories()
             else {
                 targetPath.parent?.createDirectories()
-                Files.copy(zis, targetPath, StandardCopyOption.REPLACE_EXISTING)
+                zip.getInputStream(entry).use { Files.copy(it, targetPath, StandardCopyOption.REPLACE_EXISTING) }
             }
-
-            zis.closeEntry()
         }
     }
 
