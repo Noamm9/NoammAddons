@@ -53,6 +53,7 @@ object PartyFinder: Feature(), ICommandProvider {
     private val maximumSeconds by SliderSetting("Maximum Seconds", 400, 60, 480, 1, suffix = "s").withDescription("Maximum S+ PB time in seconds.").showIf { autoKick.value }
     private val minimumSecrets by SliderSetting("Minimum Secrets", 0, 0, 200, 1, suffix = "k").withDescription("Minimum secrets in thousands.").showIf { autoKick.value }
     private val minimumMagicalPower by SliderSetting("Minimum MP", 0, 0, 3000, 10).withDescription("Minimum MP Set to 0 to disable. Skipped when Inventory API is off.").showIf { autoKick.value }
+    private val minimumShards by ToggleSetting("Missing Shards").withDescription("Kicks players if they are missing essential dungeon shards like mimic/prince/bat shards.").showIf { autoKick.value }
 
     private val dungeonGroupJoinRegex = Regex("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$")
     private val kickedPlayers = Collections.synchronizedSet(HashSet<String>())
@@ -317,6 +318,7 @@ object PartyFinder: Feature(), ICommandProvider {
         )
         ChatUtils.chat("  &bSecrets: &d${dungeons.secrets} &b(&d${data.secretAverage.toFixed(2)}&b) &f| &cBlood Mobs: &f${data.bloodMobsKilled}")
         ChatUtils.chat("  Pets: ${if (pets.isEmpty()) "&cNone" else pets.joinToString("&7,&r ") { it.first + it.second }}")
+        if (data.shards.isNotEmpty()) ChatUtils.chat("  ${data.shards.entries.joinToString("  ") { "${it.key} &f${it.value}" }}")
         ChatUtils.chat("  &9Power Stone: &e$powerStone &f| &6Arrows: &e$selectedArrow")
         ChatUtils.chat(" ")
 
@@ -373,6 +375,10 @@ object PartyFinder: Feature(), ICommandProvider {
                 if (profile.magicalPower < minimumMagicalPower.value) {
                     add("MP(${profile.magicalPower}/${minimumMagicalPower.value})")
                 }
+            }
+
+            if (minimumShards.value) profile.shards.forEach { (shard, level) ->
+                if (level != 10) add("${shard.removeFormatting()}($level/10)")
             }
         }.ifEmpty { return }
 
