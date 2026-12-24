@@ -224,7 +224,9 @@ object PlayerUtils: ISelfInit, Shortcuts {
                         awaiting4EQ.any(slot.item.skyblockId::contains)
                     } ?: run {
                         player.closeContainer()
-                        return@schedule modMessage("&cCould not find any of the items. ${awaiting4EQ.joinToString(", ")}")
+                        modMessage("&cCould not find any of the items. ${awaiting4EQ.joinToString(", ")}")
+                        awaiting4EQ = emptyList()
+                        return@schedule
                     }
 
                     GuiUtils.clickSlot(item.index, GuiUtils.ButtonType.LEFT)
