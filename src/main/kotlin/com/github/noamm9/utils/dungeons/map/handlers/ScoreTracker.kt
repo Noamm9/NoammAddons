@@ -3,6 +3,7 @@ package com.github.noamm9.utils.dungeons.map.handlers
 import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.event.EventBus
 import com.github.noamm9.event.impl.*
+import com.github.noamm9.features.impl.dungeon.ScoreCalculator
 import com.github.noamm9.init.RemoteFeatures
 import com.github.noamm9.init.types.ISelfInit
 import com.github.noamm9.utils.*
@@ -10,7 +11,6 @@ import com.github.noamm9.utils.ChatUtils.formattedText
 import com.github.noamm9.utils.ChatUtils.removeFormatting
 import com.github.noamm9.utils.ChatUtils.unformattedText
 import com.github.noamm9.utils.dungeons.DungeonListener
-import com.github.noamm9.utils.dungeons.DungeonUtils
 import com.github.noamm9.utils.dungeons.map.core.RoomState
 import com.github.noamm9.utils.location.LocationUtils
 import com.github.noamm9.utils.network.cache.MojangCache
@@ -216,7 +216,7 @@ object ScoreTracker: ISelfInit {
         if (mimicKilled && currentFloorNumber > 5) bScore += 2
         if (princeKilled) bScore += 1
         bScore += batKillers.size
-        if (DungeonUtils.isPaul()) bScore += 10
+        if (ScoreCalculator.isPaul()) bScore += 10
         val bonusScore = bScore
 
         val limit = timeLimit[currentFloor] ?: 100

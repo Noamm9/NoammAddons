@@ -1,11 +1,8 @@
 package com.github.noamm9.utils.dungeons
 
 import com.github.noamm9.NoammAddons.mc
-import com.github.noamm9.features.impl.dungeon.ScoreCalculator
-import com.github.noamm9.init.NetworkLoop.electionData
 import com.github.noamm9.utils.MathUtils.aabb
 import com.github.noamm9.utils.equalsOneOf
-import com.github.noamm9.utils.network.data.ElectionData
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.SkullBlock
@@ -27,14 +24,6 @@ object DungeonUtils {
             block.equalsOneOf(Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.LEVER) -> true
             else -> false
         }
-    }
-
-    fun isPaul(): Boolean {
-        if (ScoreCalculator.forcePaul.value) return true
-        val mayorPerks = mutableListOf<ElectionData.Perk>()
-        electionData.mayor.perks.let(mayorPerks::addAll)
-        electionData.minister?.perk?.let(mayorPerks::add)
-        return mayorPerks.any { it.name == "EZPZ" }
     }
 
     val dungeonItemDrops = listOf(

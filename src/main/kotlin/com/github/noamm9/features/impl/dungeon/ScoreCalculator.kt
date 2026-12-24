@@ -1,19 +1,20 @@
 package com.github.noamm9.features.impl.dungeon
 
 import com.github.noamm9.config.ConfigHolder
-import com.github.noamm9.config.types.TextInputSetting
-import com.github.noamm9.config.types.ToggleSetting
+import com.github.noamm9.config.types.*
 import com.github.noamm9.event.impl.DungeonEvent
 import com.github.noamm9.features.Feature
+import com.github.noamm9.init.NetworkLoop.electionData
 import com.github.noamm9.utils.*
 import com.github.noamm9.utils.dungeons.map.handlers.ScoreTracker
 import com.github.noamm9.utils.location.LocationUtils
+import com.github.noamm9.utils.network.data.ElectionData
 import com.github.noamm9.utils.render.Render2D.drawString
 import com.github.noamm9.utils.render.RenderHelper.width
 import net.minecraft.sounds.SoundEvents
 
 object ScoreCalculator: Feature("Shows the score of the dungeon run.") {
-    val forcePaul by ToggleSetting("Force Paul")
+    private val forcePaul by DropdownSetting("Force Paul", 0, listOf("Automatic", "Always on", "Always off")).jsonName("Force Paul dropdown")
     private val hudElement by ToggleSetting("HUD Element")
     private val hideInBoss by ToggleSetting("Hide in Boss").withDescription("Hides the score HUD in the dungeon boss room.").showIf { hudElement.value }
     private val sendMimic by ToggleSetting("Send Mimic Message", true)
@@ -74,5 +75,17 @@ object ScoreCalculator: Feature("Shows the score of the dungeon run.") {
 
         ChatUtils.modMessage("&e${m.score}&a score reached in &6$timeStr &f|| $floorColor$floorName.")
         repeat(2) { SoundUtils.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.25f, 0f) }
+    }
+
+    fun isPaul() = when (forcePaul.value) {
+        0 -> {
+            val mayorPerks = mutableListOf<ElectionData.Perk>()
+            electionData.mayor.perks.let(mayorPerks::addAll)
+            electionData.minister?.perk?.let(mayorPerks::add)
+            mayorPerks.any { it.name == "EZPZ" }
+        }
+
+        1 -> true
+        else -> false
     }
 }
