@@ -22,6 +22,15 @@ object MapConfig: SettingProvider {
 
     val mapHideInBoss by ToggleSetting("Hide In Boss", false)
     val mapExtraInfo by ToggleSetting("Show Extra Info Under Map", false)
+    val secretsUntil300Assume by MultiCheckboxSetting(
+        "S+ Helper Assumptions", mutableMapOf(
+            "Full Clear" to true,
+            "Crypts" to true,
+            "Mimic" to false,
+            "Prince" to false,
+            "Bats" to false
+        )
+    ).withDescription("Calculates the secrets needed for 300 score as if the selected score sources were already done.").showIf { mapExtraInfo.value }
     val printPlayersClearInfo by ToggleSetting("Player Clear Info", false)
 
     val textScale by SliderSetting("Map Text Scale", 1f, 0.4f, 1.5f, 0.1).section("Size & Border")

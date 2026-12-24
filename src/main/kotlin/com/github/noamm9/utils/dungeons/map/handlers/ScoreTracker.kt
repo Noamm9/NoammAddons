@@ -4,6 +4,7 @@ import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.event.EventBus
 import com.github.noamm9.event.impl.*
 import com.github.noamm9.features.impl.dungeon.ScoreCalculator
+import com.github.noamm9.features.impl.dungeon.map.MapConfig
 import com.github.noamm9.init.RemoteFeatures
 import com.github.noamm9.init.types.ISelfInit
 import com.github.noamm9.utils.*
@@ -23,8 +24,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Act
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME
 import net.minecraft.world.entity.monster.zombie.Zombie
 import kotlin.jvm.optionals.getOrNull
-import kotlin.math.ceil
-import kotlin.math.floor
+import kotlin.math.*
 import kotlin.reflect.KMutableProperty0
 
 object ScoreTracker: ISelfInit {
@@ -45,6 +45,8 @@ object ScoreTracker: ISelfInit {
     private var highestScore = 0
     private val batKillers = mutableSetOf<String>()
     private var secretsScore = 0
+    private var clearScore = 0
+    private var fullClearScore = 0
 
     var mimicKilled = false
     var princeKilled = false
@@ -54,17 +56,29 @@ object ScoreTracker: ISelfInit {
     var secondsElapsed = 0
 
     val batCount get() = batKillers.size
-
-    private val totalRooms get() = floor((completedRooms / (clearedPercentage / 100.0)) + 0.4)
+    val totalRooms get() = floor((completedRooms / (clearedPercentage / 100.0)) + 0.4)
+    val totalSecrets get() = (foundSecrets / (secretPercentage / 100.0)).takeUnless(Double::isNaN)?.roundToInt() ?: 0
 
     val secretsUntil300: Int
         get() {
             if (score >= 300) return 0
-            val otherScore = score - secretsScore
-            if (otherScore + 40 < 300) return DungeonScanner.secretCount
+            val otherScore = score - secretsScore + run {
+                val assume = MapConfig.secretsUntil300Assume
+                var gain = 0
+
+                if (assume["Full Clear"]) gain += fullClearScore - clearScore
+                if (assume["Crypts"]) gain += 5 - cryptsCount.coerceAtMost(5)
+                if (assume["Mimic"] && ! mimicKilled && (LocationUtils.dungeonFloorNumber ?: 0) > 5) gain += 2
+                if (assume["Prince"] && ! princeKilled) gain += 1
+                if (assume["Bats"]) gain += (maxBats - batCount).coerceIn(0, DungeonListener.dungeonTeammates.size)
+
+                return@run gain
+            }
+
+            if (otherScore + 40 < 300) return totalSecrets
 
             val neededSecrets = run {
-                val total = DungeonScanner.secretCount
+                val total = totalSecrets
                 val required = requiredSecretPercentage[LocationUtils.dungeonFloor] ?: 1.0
                 return@run if (required <= 0.0) total else ceil(total * required).toInt()
             }
@@ -212,12 +226,11 @@ object ScoreTracker: ISelfInit {
         val currentFloor = LocationUtils.dungeonFloor ?: return
         val currentFloorNumber = LocationUtils.dungeonFloorNumber ?: return
 
-        var bScore = cryptsCount.coerceAtMost(5)
-        if (mimicKilled && currentFloorNumber > 5) bScore += 2
-        if (princeKilled) bScore += 1
-        bScore += batKillers.size
-        if (ScoreCalculator.isPaul()) bScore += 10
-        val bonusScore = bScore
+        var bonusScore = cryptsCount.coerceAtMost(5)
+        if (mimicKilled && currentFloorNumber > 5) bonusScore += 2
+        if (princeKilled) bonusScore += 1
+        bonusScore += batKillers.size
+        if (ScoreCalculator.isPaul()) bonusScore += 10
 
         val limit = timeLimit[currentFloor] ?: 100
         val speedScore = if (secondsElapsed <= limit) 100
@@ -232,9 +245,12 @@ object ScoreTracker: ISelfInit {
         val skillRooms = floor(effectiveCompletedRooms.toDouble() / totalRooms * 80f).coerceIn(0.0, 80.0).toInt()
 
         val puzzlePenalty = DungeonListener.puzzles.count { ! it.state.equalsOneOf(RoomState.GREEN, RoomState.CLEARED) } * 10
+        val failedPuzzlePenalty = DungeonListener.puzzles.count { it.state == RoomState.FAILED } * 10
         val deathPenalty = (deathCount * 2 - 1).coerceAtLeast(0)
 
-        score = secretsScore + completedRoomScore + (20 + skillRooms - puzzlePenalty - deathPenalty).coerceIn(20, 100) + bonusScore + speedScore
+        clearScore = completedRoomScore + (20 + skillRooms - puzzlePenalty - deathPenalty).coerceIn(20, 100)
+        fullClearScore = 60 + (100 - failedPuzzlePenalty - deathPenalty).coerceIn(20, 100)
+        score = secretsScore + clearScore + bonusScore + speedScore
     }
 
     private fun getSpeedDeduction(percentage: Float): Float {

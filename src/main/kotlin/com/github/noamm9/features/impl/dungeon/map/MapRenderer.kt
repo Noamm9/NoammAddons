@@ -76,7 +76,9 @@ object MapRenderer: HudElement() {
         if (! MapConfig.mapExtraInfo.value) return
         if (! example && ! MapConfig.dungeonMapCheater.value && ! DungeonListener.dungeonStarted) return
 
-        val secretsStr = "&6Secrets: &b${ScoreTracker.foundSecrets}&f/&b${ScoreTracker.secretsUntil300}&f/&e${DungeonScanner.secretCount}"
+        val secretsStr = "&6Secrets: &b${ScoreTracker.foundSecrets}&f/&b${ScoreTracker.secretsUntil300}&f/&e${
+            if (MapConfig.dungeonMapCheater.value) DungeonScanner.secretCount else ScoreTracker.totalSecrets
+        }"
         val cryptsStr = colorCodeByPercent(ScoreTracker.cryptsCount, 6) + "C${ScoreTracker.cryptsCount}"
         val batsStr = (if (ScoreTracker.batCount > 0) "&aB" else "&cB") + ScoreTracker.batCount
         val scoreStr = "&eScore: ${colorizeScore(ScoreTracker.score)}&r"
