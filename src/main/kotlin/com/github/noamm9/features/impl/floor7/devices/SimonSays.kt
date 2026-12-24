@@ -205,12 +205,12 @@ object SimonSays: Feature("Simon Says Solver") {
         }
 
         register<DungeonEvent.TerminalStageEvent.Task> {
-            if (event.section != TerminalSection.S1) return@register ChatUtils.chat("1")
-            if (event.task != TerminalSection.Task.DEVICE) return@register ChatUtils.chat("2")
-            val name = event.player?.name ?: return@register ChatUtils.chat("3")
+            if (event.section != TerminalSection.S1) return@register
+            if (event.task != TerminalSection.Task.DEVICE) return@register
+            val name = event.player?.name ?: return@register
             val position = level.players().find { it.gameProfile.name == name }?.position()
-                ?: lastKnownPositions[name] ?: return@register ChatUtils.chat("4")
-            if (position.distanceToSqr(deviceCenter) > 25) return@register ChatUtils.chat("5")
+                ?: lastKnownPositions[name] ?: return@register
+            if (position.distanceToSqr(deviceCenter) > 25) return@register
 
             serverTickListener.unregister()
             resetSolver()
