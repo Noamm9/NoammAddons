@@ -21,6 +21,11 @@ object WheelLeapRenderer: LeapMenuRenderer() {
     private const val INNER_RADIUS = OUTER_RADIUS * 0.45f
     private const val DEAD_ZONE = 5f
     private const val HEAD_SIZE = 32
+    private const val TEXT_HEIGHT = 7f
+    private const val LABEL_GAP = 3f
+    private const val LABEL_SCALE = 0.75f
+    private const val STATUS_GAP = 4f
+    private const val STATUS_SCALE = 0.8f
 
     private val separatorColor = Color(255, 255, 255, 40)
 
@@ -75,9 +80,10 @@ object WheelLeapRenderer: LeapMenuRenderer() {
         }
 
         hoveredPlayer?.let { player ->
-            ctx.drawCenteredString(player.name, centerX, centerY - 9f, player.clazz.color)
+            val nameY = centerY - (TEXT_HEIGHT + STATUS_GAP + TEXT_HEIGHT * STATUS_SCALE) / 2f
+            ctx.drawCenteredString(player.name, centerX, nameY, player.clazz.color)
             val status = if (player.isDead) "§cDEAD" else player.clazz.name
-            ctx.drawCenteredString(status, centerX, centerY + 2f, player.clazz.color, scale = 0.8f)
+            ctx.drawCenteredString(status, centerX, nameY + TEXT_HEIGHT + STATUS_GAP, player.clazz.color, scale = STATUS_SCALE)
         }
 
         pose.popMatrix()
@@ -110,14 +116,20 @@ object WheelLeapRenderer: LeapMenuRenderer() {
 
     private fun drawPlayerInSegment(ctx: GuiGraphicsExtractor, player: DungeonPlayer, angle: Double, centerX: Float, centerY: Float, isSelf: Boolean) {
         val radius = (INNER_RADIUS + OUTER_RADIUS) / 2f
-        val headX = (centerX + cos(angle).toFloat() * radius - HEAD_SIZE / 2f).toInt()
-        val headY = (centerY + sin(angle).toFloat() * radius - HEAD_SIZE / 2f - 5f).toInt()
+        val blockHeight = HEAD_SIZE + LABEL_GAP + TEXT_HEIGHT * LABEL_SCALE
+        val headX = centerX + cos(angle).toFloat() * radius - HEAD_SIZE / 2f
+        val headY = centerY + sin(angle).toFloat() * radius - blockHeight / 2f
 
-        ctx.drawPlayerHead(headX, headY, HEAD_SIZE, player.skin)
-        ctx.drawBorder(headX, headY, HEAD_SIZE, HEAD_SIZE, player.clazz.color)
+        val pose = ctx.pose()
+        pose.pushMatrix()
+        pose.translate(headX, headY)
+
+        ctx.drawPlayerHead(0, 0, HEAD_SIZE, player.skin)
+        ctx.drawBorder(0, 0, HEAD_SIZE, HEAD_SIZE, player.clazz.color)
 
         val label = if (isSelf) "§7You" else player.name
-        ctx.drawCenteredString(label, headX + HEAD_SIZE / 2f, headY + HEAD_SIZE + 3f, player.clazz.color, scale = 0.75f)
+        ctx.drawCenteredString(label, HEAD_SIZE / 2f, HEAD_SIZE + LABEL_GAP, player.clazz.color, scale = LABEL_SCALE)
+        pose.popMatrix()
     }
 
     private fun hoveredSlot(x: Float, y: Float): Int? {

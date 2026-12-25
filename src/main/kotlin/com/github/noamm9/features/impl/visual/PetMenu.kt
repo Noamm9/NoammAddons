@@ -260,7 +260,7 @@ object PetMenu: Feature("Replaces the Pets inventory with a custom pet wheel."),
             val badgeWidth = (keyWidth * textScale + 8f).coerceAtLeast(12f)
             ctx.drawRect(keyX - badgeWidth / 2f, keyY - 6, badgeWidth, 12, Color(15, 15, 15, 200))
             if (hovered) ctx.drawRect(keyX - badgeWidth / 2f, keyY - 6, badgeWidth, 12, hoverColor.value)
-            ctx.drawCenteredString(keyName, keyX, keyY - 3.5f, scale = textScale)
+            ctx.drawCenteredString(keyName, keyX, keyY - 3.5f * textScale, scale = textScale)
         }
     }
 
@@ -321,7 +321,7 @@ object PetMenu: Feature("Replaces the Pets inventory with a custom pet wheel."),
         val outerRadius = min(desiredRadius, maxRadius)
         return WheelLayout(
             centerX = Resolution.width / 2f,
-            centerY = Resolution.height / 2f - 8f,
+            centerY = Resolution.height / 2f,
             innerRadius = outerRadius * 0.55f,
             outerRadius = outerRadius,
             segmentCount = segmentCount
@@ -340,7 +340,11 @@ object PetMenu: Feature("Replaces the Pets inventory with a custom pet wheel."),
     }
 
     private fun drawCenteredItem(ctx: GuiGraphicsExtractor, item: ItemStack, x: Float, y: Float, scale: Float) {
-        ItemRenderer.drawBatchedItemStack(ctx, item, (x - 8f).roundToInt(), (y - 8f).roundToInt(), scale)
+        val pose = ctx.pose()
+        pose.pushMatrix()
+        pose.translate(x, y)
+        ItemRenderer.drawBatchedItemStack(ctx, item, - 8, - 8, scale)
+        pose.popMatrix()
     }
 
     private fun petSlots(screen: AbstractContainerScreen<*>) = petSlots.mapNotNull { index ->
