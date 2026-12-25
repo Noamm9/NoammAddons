@@ -8,9 +8,15 @@ import com.github.noamm9.utils.GsonUtils.gsonArray
 import com.github.noamm9.utils.GsonUtils.gsonObject
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import io.ktor.util.GZip
+import io.ktor.util.cio.readChannel
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.toByteArray
+import kotlinx.coroutines.runBlocking
 import net.fabricmc.loader.api.FabricLoader
 import java.io.File
 import java.util.concurrent.*
+import kotlin.io.encoding.Base64
 
 object ConfigManager: ISelfInit {
     private val configRegex = Regex("^[A-Za-z0-9_-]{1,32}$")
@@ -20,6 +26,8 @@ object ConfigManager: ISelfInit {
     private val selectedConfig = PogObject<String>("currentConfig", "default")
     private var configFile = FileHandler(getConfigs()[selectedConfig.get()] ?: defaultConfigFile)
     private const val VERSION = 1
+
+    val currentConfig get() = selectedConfig.get().takeIf { it in getConfigs() } ?: "default"
 
     override fun init() {
         ThreadUtils.addShutdownHook(::save)
@@ -35,7 +43,9 @@ object ConfigManager: ISelfInit {
         return named + ("default" to defaultConfigFile)
     }
 
-    fun createConfig(configName: String): Boolean {
+    fun configExists(configName: String) = getConfigs().keys.any { it.equals(configName, true) }
+
+    private fun getNewConfigFile(configName: String): File? {
         val newFile = run {
             if (! configRegex.matches(configName)) return@run null
             val file = File(configsDir, "$configName.json").canonicalFile
@@ -43,15 +53,20 @@ object ConfigManager: ISelfInit {
             return@run file
         } ?: run {
             ChatUtils.modMessage("&cInvalid config name \"$configName\". Use 1-32 characters: A-Z, 0-9, _ or -.")
-            return false
+            return null
         }
 
-        if (configName in getConfigs().keys) {
+        if (configExists(configName)) {
             ChatUtils.modMessage("&cThere is already a config named \"$configName\".")
-            return false
+            return null
         }
 
         configsDir.mkdirs()
+        return newFile
+    }
+
+    fun createConfig(configName: String): Boolean {
+        val newFile = getNewConfigFile(configName) ?: return false
         configFile.file.copyTo(newFile)
         configFile = FileHandler(newFile)
         selectedConfig.set(configName)
@@ -59,13 +74,53 @@ object ConfigManager: ISelfInit {
         return true
     }
 
+    fun importConfig(configName: String, content: String): Boolean {
+        val newFile = getNewConfigFile(configName) ?: return false
+        val config = catch {
+            val gzip = ByteReadChannel(Base64.decode(content.trim()))
+            val raw = runBlocking { GZip.decode(gzip).toByteArray().decodeToString() }
+            raw.takeIf { JsonParser.parseString(it).asJsonObject.get("config").isJsonArray }
+        }
+        if (config != null) {
+            save()
+            newFile.writeText(config)
+        }
+
+        if (config == null || ! switchConfig(configName, newFile)) {
+            newFile.delete()
+            ChatUtils.modMessage("&cFailed to import \"$configName\", the data is not a valid config.")
+            return false
+        }
+
+        ChatUtils.modMessage("&aSuccessfully imported config \"$configName\".")
+        return true
+    }
+
+    fun exportConfig(configName: String) = runBlocking {
+        if (configName == currentConfig) save()
+        val configFile = getConfigs()[configName]?.takeIf(File::exists)
+        configFile?.readChannel()?.let(GZip::encode)?.toByteArray()
+    }?.let(Base64::encode)
+
+    private fun switchConfig(configName: String, file: File): Boolean {
+        val previousFile = configFile
+
+        return runCatching {
+            configFile = FileHandler(file)
+            load()
+            selectedConfig.set(configName)
+        }.onFailure {
+            NoammAddons.logger.error("[ConfigManager] failed to load config \"$configName\"", it)
+            configFile = previousFile
+            load()
+        }.isSuccess
+    }
+
     fun changeConfig(configName: String) {
         if (! configRegex.matches(configName)) return ChatUtils.modMessage("&cInvalid config name \"$configName\".")
         val newConfigFile = getConfigs()[configName] ?: return ChatUtils.modMessage("&cNo config named \"$configName\" was found.")
         if (! newConfigFile.exists()) return ChatUtils.modMessage("&cNo config file found for \"$configName\".")
-        configFile = FileHandler(newConfigFile)
-        selectedConfig.set(configName)
-        load()
+        if (! switchConfig(configName, newConfigFile)) return ChatUtils.modMessage("&cFailed to load config \"$configName\".")
         ChatUtils.modMessage("&aSuccessfully loaded config \"$configName\".")
     }
 
