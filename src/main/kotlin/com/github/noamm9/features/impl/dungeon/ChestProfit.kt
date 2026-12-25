@@ -36,7 +36,7 @@ object ChestProfit: Feature("Dungeon Chest Profit Calculator") {
     private val includeEssence by ToggleSetting("Includes Essence", true)
     private val croesusChestsProfit by ToggleSetting("Croesus Chests Profit", true).section("Croesus")
     private val croesusChestHighlight by ToggleSetting("Highlight Croesus Chests", true)
-    private val hideRedChests by ToggleSetting("Hide Opened Chests", true)
+    private val hideRedChests by ToggleSetting("Hide Opened Chests", true).showIf { croesusChestHighlight.value }
     private val croesusKismetDisplay by ToggleSetting("Mark Rerolled Chests", true).jsonName("Highlight Rerolled Chests")
 
     private val blackList by lazy { DataDownloader.loadJson<List<String>>("blacklistDrops.json") }

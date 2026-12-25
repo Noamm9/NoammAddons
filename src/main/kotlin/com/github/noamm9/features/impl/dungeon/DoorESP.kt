@@ -38,8 +38,8 @@ object DoorESP: Feature(
     private val doorNoKeyColor by ColorSetting("No Key Color ", Color.RED.withAlpha(50)).showIf { brDoors.value }
     private val doorKeyColor by ColorSetting("Has Key Color ", Color.GREEN.withAlpha(50)).showIf { brDoors.value }
     private val fairyDoorColor by ColorSetting("Fairy Door Color ", Color.MAGENTA.withAlpha(50)).showIf { brDoors.value && NoammAddons.isCheat }
-    private val roomName by ToggleSetting("Room Name").withDescription("shows the name of the room the door leads to").section("Extra")
-    private val roomSecrets by ToggleSetting("Room Secrets").withDescription("shows the secrets of room the doors leads to")
+    private val roomName by ToggleSetting("Room Name").withDescription("shows the name of the room the door leads to").showIf { normalDoors.value }.section("Extra")
+    private val roomSecrets by ToggleSetting("Room Secrets").withDescription("shows the secrets of room the doors leads to").showIf { normalDoors.value }
 
     private val mode by DropdownSetting("Mode", 0, listOf("Outline", "Fill", "Filled Outline")).section("Options")
     private val lineWidth by SliderSetting("Line Width", 2.5, 1, 10, 0.1).hideIf { mode.value == 1 }
