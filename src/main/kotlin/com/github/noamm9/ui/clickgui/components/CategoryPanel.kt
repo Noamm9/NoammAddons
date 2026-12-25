@@ -173,15 +173,13 @@ class CategoryPanel(val category: CategoryType, var x: Int, var y: Int, private 
     private fun getSorting(): Collection<Feature> {
         if (screen.searchQuery == cq && ClickGui.panelSorting.value == lc) return sorted
 
-        val suggestions = if (screen.searchQuery.isBlank()) features
-        else SuggestionManager.getSuggestions(screen.searchQuery, features)
-
         cq = screen.searchQuery
         lc = ClickGui.panelSorting.value
-        sorted = when (ClickGui.panelSorting.value) {
-            0 -> suggestions.sortedBy { it.name }
-            1 -> suggestions.sortedByDescending { it.name.width() }
-            else -> suggestions
+        sorted = when {
+            screen.searchQuery.isNotBlank() -> SuggestionManager.getSuggestions(screen.searchQuery, features)
+            lc == 0 -> features.sortedBy { it.name }
+            lc == 1 -> features.sortedByDescending { it.name.width() }
+            else -> features
         }
         return sorted
     }
