@@ -332,7 +332,9 @@ object ChestProfit: Feature("Dungeon Chest Profit Calculator") {
             return "PET-$petName-$rarity"
         }
 
-        return NetworkLoop.nameToIdMap[cleanName.remove("Shiny ")]?.removePrefix("STARRED_") ?: ItemUtils.getShardIdFromName(cleanName).takeIf { NetworkLoop.getBazaarPrice(it) != null }
+        NetworkLoop.nameToIdMap[cleanName.remove("Shiny ")]?.let { return it.removePrefix("STARRED_") }
+        if (cleanName.endsWith(" Dye")) return "DYE_" + cleanName.substringBeforeLast(" Dye").replace(" ", "_").uppercase()
+        return ItemUtils.getShardIdFromName(cleanName).takeIf { NetworkLoop.getBazaarPrice(it) != null }
     }
 
     private fun enchantNameToID(enchant: String): String {
