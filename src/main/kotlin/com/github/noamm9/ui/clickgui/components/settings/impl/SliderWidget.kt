@@ -66,7 +66,7 @@ class SliderWidget<T: Number>(config: SliderSetting<T>): Widget<T>(config) {
         if (isTyping && inputHandler?.mouseClicked(mouseX.toFloat(), mouseY.toFloat(), event) == true) return true
 
         if (button == InputConstants.MOUSE_BUTTON_LEFT && mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height) {
-            val valStrWidth = cfg.stringify(value).width()
+            val valStrWidth = (cfg.stringify(value) + cfg.suffix).width()
             val textX = x + width - valStrWidth - 8f
 
             if (mouseX >= textX && mouseY <= y + 12f) {
