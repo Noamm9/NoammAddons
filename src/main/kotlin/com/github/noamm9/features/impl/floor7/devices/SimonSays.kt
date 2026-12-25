@@ -198,10 +198,10 @@ object SimonSays: Feature("Simon Says Solver") {
         register<ChatMessageEvent> {
             if (LocationUtils.F7Phase != 3) return@register
             if (! startRegex.matches(event.unformattedText)) return@register
-            startTick = DungeonListener.currentTime
-            serverTickListener.register()
             resetSolver()
             reset()
+            serverTickListener.register()
+            startTick = DungeonListener.currentTime
         }
 
         register<DungeonEvent.TerminalStageEvent.Task> {
