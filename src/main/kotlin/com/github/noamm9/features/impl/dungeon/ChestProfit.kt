@@ -45,11 +45,6 @@ object ChestProfit: Feature("Dungeon Chest Profit Calculator") {
     private val croesusChestRegex = Regex("^(Master )?Catacombs - Flo(or (IV|V?I{0,3}))?$")
     private val croesusMenuRegex = Regex("""^(?:\(\d/\d\) )?Croesus$""")
 
-    private val itemIdOverrides = mapOf(
-        "Necron Dye" to "DYE_NECRON",
-        "Livid Dye" to "DYE_LIVID"
-    )
-
     private val chestsToHighlight = mutableListOf<DungeonChest>()
     private var sortedChestsCache = emptyList<DungeonChest>()
 
@@ -337,8 +332,9 @@ object ChestProfit: Feature("Dungeon Chest Profit Calculator") {
             return "PET-$petName-$rarity"
         }
 
-        itemIdOverrides[cleanName]?.let { return it }
-        return NetworkLoop.nameToIdMap[cleanName.remove("Shiny ")]?.removePrefix("STARRED_") ?: ItemUtils.getShardIdFromName(cleanName).takeIf { NetworkLoop.getBazaarPrice(it) != null }
+        NetworkLoop.nameToIdMap[cleanName.remove("Shiny ")]?.let { return it.removePrefix("STARRED_") }
+        if (cleanName.endsWith(" Dye")) return "DYE_" + cleanName.substringBeforeLast(" Dye").replace(" ", "_").uppercase()
+        return ItemUtils.getShardIdFromName(cleanName).takeIf { NetworkLoop.getBazaarPrice(it) != null }
     }
 
     private fun enchantNameToID(enchant: String): String {
