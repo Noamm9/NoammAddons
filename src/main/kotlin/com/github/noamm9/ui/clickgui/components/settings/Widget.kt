@@ -18,6 +18,8 @@ abstract class Widget<T>(val config: ConfigHolder<T>) {
     var width = 0
     open val height: Int get() = 20
 
+    open val capturesMouse get() = false
+
     abstract fun draw(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int)
     abstract fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean
 

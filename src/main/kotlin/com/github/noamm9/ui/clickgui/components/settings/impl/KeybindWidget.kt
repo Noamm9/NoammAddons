@@ -15,6 +15,8 @@ class KeybindWidget(config: KeybindSetting): Widget<Int>(config) {
     private val hoverAnim = Animation(200)
     private var listening = false
 
+    override val capturesMouse get() = listening
+
     override fun draw(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         val isHovered = mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height
         hoverAnim.update(if (isHovered) 1f else 0f)

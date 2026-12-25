@@ -163,6 +163,11 @@ open class FeatureConfigWindow(feature: Feature): FeatureWindow(feature) {
     }
 
     override fun onMouseClicked(mouseX: Float, mouseY: Float, button: Int) {
+        visibleWidgets.find { it.capturesMouse }?.let {
+            it.mouseClicked(mouseX.toDouble(), mouseY.toDouble(), button)
+            return
+        }
+
         if (button == InputConstants.MOUSE_BUTTON_LEFT && useSidebar && mouseX >= x && mouseX <= x + categoryWidth) {
             shownCategories.forEachIndexed { index, category ->
                 val catY = categoryY(index)
