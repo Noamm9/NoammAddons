@@ -35,5 +35,5 @@ data class DungeonPlayer(
 
     val clearedRooms = mutableSetOf<String>() to mutableSetOf<String>()
     val deaths = mutableListOf<String>()
-    var secretsBeforeRun = 0L
+    var secretsBeforeRun: Long? = null
 }
