@@ -26,7 +26,7 @@ object NumberTerminal: Terminal() {
         return true
     }
 
-    override fun getClickForSlot(slot: Int) = solution.firstOrNull()?.takeIf { it.slotId == slot }
+    override fun getClickForSlot(slot: Int, button: Int) = solution.firstOrNull()?.takeIf { it.slotId == slot }
 
     override fun renderSlot(ctx: GuiGraphicsExtractor, x: Number, y: Number, index: Int, click: TerminalClick, baseColor: Color) {
         if (index > 2) return

@@ -115,7 +115,7 @@ object TerminalSolver: Feature("Renders solutions for Floor 7 terminals."), ICus
             val handler = TerminalListener.currentHandler ?: return@register
             if (! handler.enabled()) return@register
             event.isCanceled = true
-            handler.click()
+            handler.click(event.button)
         }
 
         register<ContainerEvent.Keyboard> {
@@ -127,7 +127,8 @@ object TerminalSolver: Feature("Renders solutions for Floor 7 terminals."), ICus
             if (System.currentTimeMillis() - lastDropTime < 1000 / maxCps.value) return@register
             lastDropTime = System.currentTimeMillis()
 
-            handler.click()
+            // drop key translates to left click in terminals
+            handler.click(InputConstants.MOUSE_BUTTON_LEFT)
         }
 
         register<MainThreadPacketReceivedEvent.Pre> {
@@ -278,14 +279,14 @@ object TerminalSolver: Feature("Renders solutions for Floor 7 terminals."), ICus
         if (soundsEnabled.value) completionSound.invoke()
     }
 
-    fun Terminal.hoveredClick(): TerminalClick? {
+    fun Terminal.hoveredClick(button: Int): TerminalClick? {
         val slot = hoveredSlot ?: return null
-        return getClickForSlot(slot)?.also(::predict)
+        return getClickForSlot(slot, button)?.also(::predict)
     }
 
-    private fun Terminal.click() {
+    private fun Terminal.click(button: Int) {
         if (TerminalListener.checkFcDelay()) return
-        hoveredClick()?.send()
+        hoveredClick(button)?.send()
     }
 
     private fun Terminal.enabled() = when (this) {

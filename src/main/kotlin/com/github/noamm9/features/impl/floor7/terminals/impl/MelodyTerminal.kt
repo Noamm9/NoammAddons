@@ -33,7 +33,7 @@ object MelodyTerminal: Terminal() {
         return true
     }
 
-    override fun getClickForSlot(slot: Int) = slot.takeIf { it in claySlots }?.let(::TerminalClick)
+    override fun getClickForSlot(slot: Int, button: Int) = slot.takeIf { it in claySlots }?.let(::TerminalClick)
 
     override fun maxClicks() = gridSize.second
     override fun completedClicks() = buttonRow ?: 0

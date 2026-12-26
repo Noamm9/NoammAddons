@@ -50,5 +50,5 @@ object StartWithTerminal: Terminal() {
         clicked.clear()
     }
 
-    override fun getClickForSlot(slot: Int) = super.getClickForSlot(slot)?.takeUnless { it.slotId in solved }
+    override fun getClickForSlot(slot: Int, button: Int) = super.getClickForSlot(slot, button)?.takeUnless { it.slotId in solved }
 }
