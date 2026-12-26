@@ -71,6 +71,11 @@ object HubMap: Feature("Replaces the SkyBlock Hub world map with a custom image.
         register<GameStartEvent> { reload() }
     }
 
+    override fun onEnable() {
+        super.onEnable()
+        if (NoammAddons.isLoaded && ! textureLoaded) reload()
+    }
+
     @JvmStatic
     fun submitTextDisplay(state: TextDisplayEntityRenderState, poseStack: PoseStack, collector: SubmitNodeCollector, lightCoords: Int, ci: CallbackInfo) {
         if (! enabled) return
