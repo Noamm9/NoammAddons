@@ -35,8 +35,8 @@ public abstract class MixinGui {
         if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideArmorbar().getValue()) ci.cancel();
     }
 
-    @Inject(method = "extractPlayerHealth", at = @At("HEAD"), cancellable = true)
-    public void renderPlayerHealth(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    @Inject(method = { "extractArmor", "extractHearts" }, at = @At("HEAD"), cancellable = true)
+    private static void renderPlayerHealth(CallbackInfo ci) {
         if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideHealthbar().getValue()) ci.cancel();
     }
 
