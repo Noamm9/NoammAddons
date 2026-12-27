@@ -45,6 +45,11 @@ public abstract class MixinGui {
         if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideFoodbar().getValue()) ci.cancel();
     }
 
+    @Inject(method = "extractAirBubbles", at = @At("HEAD"), cancellable = true)
+    public void renderBubbles(GuiGraphicsExtractor graphics, Player player, int vehicleHearts, int yLineAir, int xRight, CallbackInfo ci) {
+        if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideAirBubbles().getValue()) ci.cancel();
+    }
+
     @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
     private boolean aaaaa(ContextualBar instance, GuiGraphicsExtractor guiGraphicsExtractor, DeltaTracker deltaTracker) {
         return ! (PlayerHud.INSTANCE.enabled && PlayerHud.getHideXpbar().getValue());
