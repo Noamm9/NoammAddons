@@ -54,14 +54,13 @@ object ClearInfoUpdater: ISelfInit {
             val jobs = DungeonListener.dungeonTeammates.map { teammate ->
                 async {
                     if (teammate == DungeonListener.thePlayer) {
-                        teammate.secretsBeforeRun = ownSecrets.getOrDefault(0)
+                        teammate.secretsBeforeRun = ownSecrets.getOrNull()
                         return@async
                     }
 
                     ProfileUtils.getSecrets(teammate.name).onSuccess {
                         teammate.secretsBeforeRun = it
                     }.onFailure {
-                        teammate.secretsBeforeRun = 0
                         ChatUtils.modMessage("Failed to get secrets for &b${teammate.name}&r. &cError: ${it.message}")
                     }
                 }
@@ -80,14 +79,14 @@ object ClearInfoUpdater: ISelfInit {
             async {
                 val before = teammate.secretsBeforeRun
 
-                val secretsAfterRun = if (before == 0L) 0L
+                val secretsAfterRun = if (before == null) null
                 else run {
-                    if (teammate == DungeonListener.thePlayer) ownSecrets.getOrDefault(before)
-                    else ProfileUtils.getSecrets(teammate.name).getOrDefault(before)
+                    if (teammate == DungeonListener.thePlayer) ownSecrets.getOrNull()
+                    else ProfileUtils.getSecrets(teammate.name).getOrNull()
                 }
 
                 val playerFormatted = "${teammate.clazz.code}${teammate.name}"
-                val foundSecrets = secretsAfterRun - before
+                val foundSecrets = if (before == null || secretsAfterRun == null) "?" else secretsAfterRun - before
 
                 val baseComp = NoammAddons.PREFIX.copy().append(" $playerFormatted&f:&r ".toComponent())
                 val (solo, stacked) = teammate.clearedRooms
