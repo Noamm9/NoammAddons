@@ -35,14 +35,19 @@ public abstract class MixinGui {
         if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideArmorbar().getValue()) ci.cancel();
     }
 
-    @Inject(method = "extractPlayerHealth", at = @At("HEAD"), cancellable = true)
-    public void renderPlayerHealth(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    @Inject(method = { "extractArmor", "extractHearts" }, at = @At("HEAD"), cancellable = true)
+    private static void renderPlayerHealth(CallbackInfo ci) {
         if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideHealthbar().getValue()) ci.cancel();
     }
 
     @Inject(method = "extractFood", at = @At("HEAD"), cancellable = true)
     public void renderFood(GuiGraphicsExtractor graphics, Player player, int yLineBase, int xRight, CallbackInfo ci) {
         if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideFoodbar().getValue()) ci.cancel();
+    }
+
+    @Inject(method = "extractAirBubbles", at = @At("HEAD"), cancellable = true)
+    public void renderBubbles(GuiGraphicsExtractor graphics, Player player, int vehicleHearts, int yLineAir, int xRight, CallbackInfo ci) {
+        if (PlayerHud.INSTANCE.enabled && PlayerHud.getHideAirBubbles().getValue()) ci.cancel();
     }
 
     @WrapWithCondition(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
