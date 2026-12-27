@@ -312,6 +312,7 @@ class TextInputHandler(
         }
 
         if (caret != 0) {
+            val width = width - 5f
             val previousX = caretX
             caretX = textWidth(text.substringSafe(0, caret))
 
