@@ -20,6 +20,7 @@ class CommandShortcutsWindow(feature: Feature): FeatureWindow(feature) {
     private class Row(var command: String, var replacement: String) {
         val commandInput = TextInputHandler({ command }, { command = it })
         val replacementInput = TextInputHandler({ replacement }, { replacement = it })
+        val name get() = command.trim().substringBefore(" ").lowercase()
     }
 
     override val defaultWidth = 450f
@@ -95,18 +96,26 @@ class CommandShortcutsWindow(feature: Feature): FeatureWindow(feature) {
     }
 
     private fun drawRow(ctx: GuiGraphicsExtractor, row: Row, x: Float, y: Float, mx: Float, my: Float) {
-        drawInput(ctx, row.commandInput, row.command.isEmpty(), "hello", mx, my)
+        val name = row.name
+        val commandInvalid = if (name.isEmpty()) row.replacement.isNotBlank() else rows.any { it !== row && it.name == name }
+        val replacementInvalid = name.isNotEmpty() && row.replacement.isBlank()
+
+        drawInput(ctx, row.commandInput, row.command.isEmpty(), "hello", commandInvalid, mx, my)
         ctx.drawCenteredString("➜", x + commandWidth + arrowWidth / 2, y + 9)
-        drawInput(ctx, row.replacementInput, row.replacement.isEmpty(), "pc hello world", mx, my)
+        drawInput(ctx, row.replacementInput, row.replacement.isEmpty(), "pc hello world", replacementInvalid, mx, my)
 
         val delX = deleteX(x)
         val delHovered = mx >= delX && mx <= delX + deleteWidth && my >= y && my <= y + entryHeight
         ctx.drawCenteredString("✕", delX + deleteWidth / 2, y + 9, if (delHovered) Color.RED else Color.GRAY)
     }
 
-    private fun drawInput(ctx: GuiGraphicsExtractor, handler: TextInputHandler, showPlaceholder: Boolean, placeholder: String, mx: Float, my: Float) {
+    private fun drawInput(ctx: GuiGraphicsExtractor, handler: TextInputHandler, showPlaceholder: Boolean, placeholder: String, invalid: Boolean, mx: Float, my: Float) {
         ctx.drawRect(handler.x, handler.y, handler.width, handler.height, Color(15, 15, 15, 200))
-        val color = if (handler.listening) Style.accentColor else Color(255, 255, 255, 30)
+        val color = when {
+            invalid -> Color(255, 85, 85)
+            handler.listening -> Style.accentColor
+            else -> Color(255, 255, 255, 30)
+        }
         ctx.drawRect(handler.x, handler.y + handler.height - 1, handler.width, 1f, color)
 
         if (showPlaceholder && ! handler.listening) ctx.drawString("§8$placeholder", handler.x + 4, handler.y + 5)
@@ -192,7 +201,7 @@ class CommandShortcutsWindow(feature: Feature): FeatureWindow(feature) {
     override fun onClose() {
         val shortcuts = linkedMapOf<String, String>()
         rows.forEach { row ->
-            val command = row.command.trim().substringBefore(" ").lowercase()
+            val command = row.name
             val replacement = row.replacement.trim()
             if (command.isNotEmpty() && replacement.isNotEmpty()) shortcuts[command] = replacement
         }
