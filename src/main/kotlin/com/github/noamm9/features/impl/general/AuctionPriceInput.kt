@@ -90,7 +90,7 @@ object AuctionPriceInput: Feature("Replaces the sign input with a proper textbox
 
         private lateinit var inputField: UISearchBox
         private var parsedValue: Long? = null
-        private var lowestBin = 0L
+        private var lowestBin: Long? = null
 
         override fun init() {
             super.init()
@@ -98,7 +98,7 @@ object AuctionPriceInput: Feature("Replaces the sign input with a proper textbox
             if (! rememberInput["Text"]) input = ""
             mode = if (rememberInput["Mode"] && mode != null) mode else InputMode.entries[defaultMode.value]
 
-            lowestBin = NetworkLoop.getLowestBin(stack.skyblockId) ?: 0L
+            lowestBin = NetworkLoop.getLowestBin(stack.skyblockId)
 
             val centerX = width / 2
             val centerY = height / 2
@@ -149,10 +149,11 @@ object AuctionPriceInput: Feature("Replaces the sign input with a proper textbox
 
             val headerText = if (mode == InputMode.UNDERCUT) "Undercut Mode" else "Set Auction Price"
             guiGraphics.centeredText(font, headerText, centerX, centerY - 55, Color.ORANGE.rgb)
-            guiGraphics.centeredText(font, "Lowest BIN: ${NumbersUtils.format(lowestBin)}", centerX, centerY - 45, Color.ORANGE.rgb)
+            guiGraphics.centeredText(font, "Lowest BIN: ${lowestBin?.let { NumbersUtils.format(it) } ?: "unknown"}", centerX, centerY - 45, Color.ORANGE.rgb)
 
             val displayText = if (parsedValue != null) "§aValue: §e${NumbersUtils.formatComma(parsedValue)}"
             else if (input.isEmpty()) "§7Enter a value (e.g. 10m, 5k)"
+            else if (mode == InputMode.UNDERCUT) "§cInvalid undercut"
             else "§cInvalid format"
 
             guiGraphics.drawCenteredString(displayText, centerX, centerY - 35)
@@ -182,7 +183,7 @@ object AuctionPriceInput: Feature("Replaces the sign input with a proper textbox
                 return
             }
 
-            parsedValue = if (mode == InputMode.UNDERCUT) (lowestBin - textValue).coerceAtLeast(0)
+            parsedValue = if (mode == InputMode.UNDERCUT) lowestBin?.minus(textValue)?.takeIf { it > 0 }
             else textValue
         }
     }
