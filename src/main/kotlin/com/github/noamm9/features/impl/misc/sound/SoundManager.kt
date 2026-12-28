@@ -38,7 +38,10 @@ object SoundManager: Feature("Adjust volumes for every sound in the game"), IFea
     }
 
     fun getVolumePercent(id: String) = (volumes.get().getOrDefault(id, 1f) * 100f).roundToInt()
-    fun setVolumePercent(id: String, percent: Int) = volumes.get().set(id, normalizePercent(percent) / 100f)
+    fun setVolumePercent(id: String, percent: Int) {
+        val multiplier = normalizePercent(percent) / 100f
+        if (multiplier == 1f) volumes.get().remove(id) else volumes.get()[id] = multiplier
+    }
     fun playPreview(sound: SoundEvent) {
         SoundUtils.playSound(sound, 0.25f, 1f)
     }

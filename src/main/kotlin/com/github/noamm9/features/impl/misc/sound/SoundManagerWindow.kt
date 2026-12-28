@@ -34,7 +34,7 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
     override val defaultWidth = 540f
     override val defaultHeight = 290f
     override val minWidth = 420f
-    override val minHeight = 250f
+    override val minHeight = 270f
 
     private var searchQuery = ""
     private val searchHandler = TextInputHandler({ searchQuery }, { text ->
@@ -117,6 +117,10 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
 
         context.disableScissor()
 
+        if (selectedCategory == SoundCategory.Changed && filteredItems.isEmpty()) {
+            context.drawCenteredString("§8No changed sounds", viewX + viewW / 2, viewY + viewH / 2 - 4)
+        }
+
         scroll.drawScrollbar(context, x + width - 18f, viewY, SCROLLBAR_WIDTH, viewH, mX, mY)
 
         val searchX = viewX + (viewW / 2) - 100
@@ -155,6 +159,7 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
         val query = searchQuery.lowercase()
         val sounds = when (selectedCategory) {
             SoundCategory.Recent -> SoundManager.getRecentSoundIds().mapNotNull(soundsById::get)
+            SoundCategory.Changed -> allSounds.filter { SoundManager.getVolumePercent(it.id) != 100 }
             else -> allSounds.filter { selectedCategory == SoundCategory.All || it.category == selectedCategory }
         }.filter { query.isEmpty() || it.searchText.contains(query) }
 
@@ -174,9 +179,10 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
     }
 
     override fun onMouseClicked(mouseX: Float, mouseY: Float, button: Int) {
-        if (button != InputConstants.MOUSE_BUTTON_LEFT) return
+        val leftClick = button == InputConstants.MOUSE_BUTTON_LEFT
+        if (! leftClick && button != InputConstants.MOUSE_BUTTON_RIGHT) return
 
-        if (mouseX >= x && mouseX <= x + SIDEBAR_WIDTH) SoundCategory.entries.forEachIndexed { index, cat ->
+        if (leftClick && mouseX >= x && mouseX <= x + SIDEBAR_WIDTH) SoundCategory.entries.forEachIndexed { index, cat ->
             val catY = categoryY(index)
             if (mouseY >= catY && mouseY <= catY + 20) {
                 if (selectedCategory != cat) {
@@ -191,7 +197,7 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
         val event = MouseButtonEvent(mouseX.toDouble(), mouseY.toDouble(), MouseButtonInfo(button, 0))
         if (searchHandler.mouseClicked(mouseX, mouseY, event)) return
 
-        if (scroll.mouseClicked(mouseX, mouseY)) return
+        if (leftClick && scroll.mouseClicked(mouseX, mouseY)) return
 
         if (mouseX <= viewX || mouseX >= viewX + viewW || mouseY <= viewY || mouseY >= viewY + viewH) return
 
@@ -202,11 +208,12 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
         val playX = viewX + viewW - PLAY_SOUND_WIDTH - 8f
         val sliderX = playX - SLIDER_WIDTH - 8f
 
-        if (mouseX >= playX && mouseX <= playX + PLAY_SOUND_WIDTH && mouseY >= itemY + 6f && mouseY <= itemY + 21f) {
+        if (leftClick && mouseX >= playX && mouseX <= playX + PLAY_SOUND_WIDTH && mouseY >= itemY + 6f && mouseY <= itemY + 21f) {
             return SoundManager.playPreview(item.sound)
         }
 
         if (mouseX >= sliderX - 5f && mouseX <= sliderX + SLIDER_WIDTH + 5f) {
+            if (! leftClick) return SoundManager.setVolumePercent(item.id, 100)
             draggingId = item.id
             setVolume(item.id, mouseX, sliderX)
         }
@@ -237,6 +244,7 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
         draggingId = null
         scroll.mouseReleased()
         searchHandler.mouseReleased()
+        if (selectedCategory == SoundCategory.Changed) updateFilter(resetScroll = false)
     }
 
     override fun mouseScrolled(mouseX: Int, mouseY: Int, delta: Double): Boolean {
@@ -256,7 +264,7 @@ class SoundManagerWindow(feature: Feature): FeatureWindow(feature) {
     private fun categoryY(index: Int) = bodyY + 6 + (index * 20)
 
     private enum class SoundCategory {
-        All, Recent, Blocks, HostileMobs, NeutralMobs, Music, Ambient, Items, UI, ResourcePack, Misc;
+        All, Recent, Changed, Blocks, HostileMobs, NeutralMobs, Music, Ambient, Items, UI, ResourcePack, Misc;
 
         val renderName = name.spaceCaps()
     }
