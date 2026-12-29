@@ -2,6 +2,7 @@ package com.github.noamm9.features.impl.dungeon
 
 import com.github.noamm9.commands.CommandBuilder
 import com.github.noamm9.config.ConfigManager
+import com.github.noamm9.config.PogObject
 import com.github.noamm9.config.types.*
 import com.github.noamm9.event.impl.*
 import com.github.noamm9.features.Feature
@@ -71,9 +72,19 @@ object PartyFinder: Feature(), ICommandProvider {
     private val levelRequiredRegex = Regex("Dungeon Level Required:\\s*(\\d+)")
     private val floorRegex = Regex("Floor:\\s*Floor\\s+(\\w+)")
     private val selectedClassRegex = Regex("Currently Selected: (.+)")
+    private val tabClassRegex = Regex("^\\s*(Archer|Berserk|Healer|Mage|Tank) \\d+(?:: .+)?$")
     private val selectDungeonClassRegex = Regex("§7View and select a dungeon class\\.")
     private val classOrder = listOf(DungeonClass.Archer, DungeonClass.Tank, DungeonClass.Berserk, DungeonClass.Healer, DungeonClass.Mage)
-    private var selectedClass = DungeonClass.Empty
+    private val classSelectedRegex = Regex("^You have selected the (\\w+) Dungeon Class!$")
+    // saved because hypixel only tells us our class when we change it or open certain menus,
+    // so after a restart we would not know which class is a duplicate of ours
+    private val savedClass = PogObject("selectedClass", DungeonClass.Empty)
+    private var selectedClass
+        get() = savedClass.get()
+        set(value) {
+            // Empty means we failed to read it, the last known class is still a better guess
+            if (value != DungeonClass.Empty && value != savedClass.get()) savedClass.set(value)
+        }
     private var inPartyFinder = false
 
     private val fetchSemaphore = Semaphore(5)
@@ -184,6 +195,11 @@ object PartyFinder: Feature(), ICommandProvider {
                 }
             }
             else if (event.title.string == "Party Finder") {
+                for (line in event.items.values.flatMap { it.unformattedLore }) {
+                    val (name, className) = partyMembersRegex.matchEntire(line)?.destructured ?: continue
+                    if (name == mc.user.name) selectedClass = DungeonClass.fromName(className)
+                }
+
                 event.items[50]?.takeIf { it.`is`(Items.NETHER_STAR) }?.lore[5]?.let {
                     if (! it.contains("§aCombat Level: ")) {
                         inPartyFinder = true
@@ -193,6 +209,17 @@ object PartyFinder: Feature(), ICommandProvider {
         }
 
         register<ContainerEvent.Close> { inPartyFinder = false }
+
+        register<PartyEvent.FinderGroupSettings> {
+            val classes = TabListUtils.getTabList().mapNotNull { (line) -> tabClassRegex.matchEntire(line.string.removeFormatting())?.groupValues?.get(1) }
+            // more than one would mean that the widget doesn't show which one is selected
+            classes.singleOrNull()?.let { selectedClass = DungeonClass.fromName(it) }
+        }
+
+        register<ChatMessageEvent> {
+            val (className) = classSelectedRegex.find(event.unformattedText)?.destructured ?: return@register
+            selectedClass = DungeonClass.fromName(className)
+        }
 
         register<PartyEvent.FinderGroupSettings> {
             if (event.floor !in 1 .. autoKickFloor.options.size) return@register
