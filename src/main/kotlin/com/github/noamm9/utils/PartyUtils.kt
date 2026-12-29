@@ -84,6 +84,10 @@ object PartyUtils: ISelfInit {
     private var createdGroup = false
     private val inviteTokens = HashMap<String, UUID>()
 
+    // someone who leaves while the dungeon is loading still plays the run with us,
+    // so being in the same dungeon doesn't mean they are in the party
+    @Volatile private var formerMembers = emptySet<String>()
+
     @Volatile var partyMembers: List<PartyMember> = emptyList()
         private set(value) {
             if (field == value) return
@@ -132,7 +136,7 @@ object PartyUtils: ISelfInit {
         register<DungeonEvent.RunStartedEvent> {
             if (! isInParty) return@register
             for (t in DungeonListener.dungeonTeammates) {
-                if (t.isDead) continue
+                if (t.isDead || formerMembers.has(t.name)) continue
                 upsert(t.name, state = OnlineState.ONLINE)
             }
         }
@@ -374,6 +378,7 @@ object PartyUtils: ISelfInit {
 
         partyMembers = if (existing == null) current + updated else current.map { if (it === existing) updated else it }
         if (pendingInvites.has(name)) pendingInvites = pendingInvites.without(name)
+        if (formerMembers.has(name)) formerMembers = formerMembers.without(name)
         if (! wasInParty) EventBus.post(PartyEvent.Joined)
     }
 
@@ -381,6 +386,7 @@ object PartyUtils: ISelfInit {
         if (name.same(self)) return reset()
         if (! isMember(name)) membersKnown = false
         partyMembers = partyMembers.filterNot { it.name.same(name) }
+        formerMembers += name
         EventBus.post(PartyEvent.MemberLeft(name, cause))
         if (membersKnown && partyMembers.all { it.name.same(self) } && pendingInvites.isEmpty()) reset()
     }
@@ -417,6 +423,7 @@ object PartyUtils: ISelfInit {
     private fun reset() {
         val wasInParty = isInParty
         val oldMembers = members.filterNot { it.same(self) }
+        formerMembers += oldMembers
         partyMembers = emptyList()
         pendingInvites = emptySet()
         previousLeader = null
