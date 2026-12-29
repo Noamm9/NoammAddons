@@ -59,6 +59,16 @@ object PartyFinder: Feature(), ICommandProvider {
             "The player with more Magical Power will stay in the party. Compares class levels if the MP is unknown."
         )
     ).withDescription("Which player will stay in the party. You and players you already did a run with always stay.").showIf { kickDuplicates.value }
+    private val onlyMyClass by ToggleSetting("Only My Class", false).withDescription("Only kicks duplicates of your own class.").showIf { kickDuplicates.value }
+    private val allowedDuplicates by MultiCheckboxSetting(
+        "Allowed Duplicates", mutableMapOf(
+            "Archer" to false,
+            "Berserk" to false,
+            "Healer" to false,
+            "Mage" to false,
+            "Tank" to false
+        )
+    ).withDescription("Players with these classes are never kicked as duplicates, even if it's your own class.").showIf { kickDuplicates.value && ! onlyMyClass.value }
     private val autoKickFloor by DropdownSetting("Floor", 6, listOf("F1", "F2", "F3", "F4", "F5", "F6", "F7")).showIf { autoKick.value }
     private val masterMode by ToggleSetting("Master Mode", true).withDescription("Checks the selected floor in Master Mode (M1-M7) instead of the normal one (F1-F7). Set automatically when you create a group.").showIf { autoKick.value }
     private val informKicked by ToggleSetting("Inform Kicked", false).withDescription("Send a party chat message before kicking.").showIf { autoKick.value || kickDuplicates.value }
@@ -292,7 +302,7 @@ object PartyFinder: Feature(), ICommandProvider {
 
             val rivals = mutableSetOf<String>()
             if (clazz != DungeonClass.Empty) {
-                if (kickDuplicates.value && PartyUtils.isLeader()) {
+                if (kickDuplicates.value && PartyUtils.isLeader() && ! canBeDuplicate(clazz)) {
                     partyClasses.forEach { (member, info) -> if (member != name && info.clazz == clazz) rivals.add(member) }
                     if (clazz == selectedClass || (rivals.isNotEmpty() && keepDuplicate.value == 0)) return@register kickPlayer(name, "Duplicate ${clazz.name}")
                 }
@@ -488,6 +498,8 @@ object PartyFinder: Feature(), ICommandProvider {
         kickPlayer(name, reasons.joinToString(", "))
         return false
     }
+
+    private fun canBeDuplicate(clazz: DungeonClass) = if (onlyMyClass.value) clazz != selectedClass else allowedDuplicates[clazz.name]
 
     // null means the new player lost and is already being kicked
     private suspend fun beatenDuplicates(name: String, clazz: DungeonClass, rivals: Set<String>): Map<String, String>? {
