@@ -19,8 +19,8 @@ import net.minecraft.world.item.Items
 object TerminalListener: ISelfInit {
     var interactCooldown = 0
 
-    @JvmField var inTerm = false
     var currentHandler: Terminal? = null
+    val inTerm get() = currentHandler != null
     var initialOpenTick = 0L
     var initialOpenTime = 0L
     var fcDelay = 0
@@ -34,11 +34,8 @@ object TerminalListener: ISelfInit {
 
     override fun init() {
         EventBus.register<ContainerFullyOpenedEvent> {
-            if (LocationUtils.F7Phase != 3) return@register
-            val handler = Terminal.fromTitle(event.title.string) ?: return@register reset()
-            if (inTerm) reset()
+            val handler = currentHandler ?: return@register
 
-            inTerm = true
             initialOpenTick = DungeonListener.currentTime
             initialOpenTime = System.currentTimeMillis()
             fcDelay = TerminalSolver.fcDelay.random()
@@ -47,7 +44,6 @@ object TerminalListener: ISelfInit {
             currentItems.clear()
             currentItems.putAll(event.items)
             clickedSlots.clear()
-            currentHandler = handler
 
             if (handler is MelodyTerminal) currentItems.forEach { (slot, stack) ->
                 handler.solve(currentItems, currentTitle, slot, stack)
@@ -59,6 +55,12 @@ object TerminalListener: ISelfInit {
 
         EventBus.register<MainThreadPacketReceivedEvent.Post> {
             when (val packet = event.packet) {
+                is ClientboundOpenScreenPacket -> {
+                    if (inTerm) reset()
+                    if (LocationUtils.F7Phase != 3) return@register
+                    currentHandler = Terminal.fromTitle(packet.title.string)
+                }
+
                 is ClientboundContainerSetSlotPacket -> {
                     if (! inTerm || packet.containerId != lastWindowId) return@register
                     val container = mc.player?.containerMenu ?: return@register
@@ -131,7 +133,6 @@ object TerminalListener: ISelfInit {
     }
 
     private fun reset() {
-        inTerm = false
         currentHandler = null
         currentTitle = ""
         currentItems.clear()
