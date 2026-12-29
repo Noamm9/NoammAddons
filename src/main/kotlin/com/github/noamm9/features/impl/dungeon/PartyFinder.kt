@@ -214,6 +214,9 @@ object PartyFinder: Feature(), ICommandProvider {
             val name = dungeonGroupJoinRegex.find(event.unformattedText)?.groupValues?.getOrNull(1) ?: return@register
             if (name == mc.user.name) return@register
 
+            // the party finder tooltip may have cached them long before they got their S+
+            ProfileCache.removeOutdated(name)
+
             scope.launch {
                 if (showJoinStats.value) printPlayerStats(name)
                 if (autoKick.value && PartyUtils.isLeader()) autoKickPlayer(name)
