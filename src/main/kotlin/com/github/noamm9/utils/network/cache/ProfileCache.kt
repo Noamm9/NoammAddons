@@ -15,6 +15,11 @@ object ProfileCache: NetworkCache<String, DungeonStats> {
     override fun addToCache(key: String, value: DungeonStats) = storage.put(key.lowercase(), CachedEntry(value))
     override fun addFailedToCache(key: String) = storage.put(key.lowercase(), CachedEntry(null))
 
+    fun removeOutdated(key: String) {
+        val entry = storage.getIfPresent(key.lowercase()) ?: return
+        if (System.currentTimeMillis() - entry.timestamp > TimeUnit.MINUTES.toMillis(1)) storage.invalidate(key.lowercase())
+    }
+
     override fun get(key: String): CacheResult<DungeonStats> {
         val entry = storage.getIfPresent(key.lowercase()) ?: return CacheResult.NotFound
         return if (entry.value == null) CacheResult.Failed else CacheResult.Success(entry.value)
