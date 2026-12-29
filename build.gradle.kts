@@ -1,10 +1,8 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import groovy.json.JsonOutput
-import groovy.json.JsonSlurper
 import org.gradle.jvm.tasks.Jar
+import org.gradle.kotlin.dsl.support.serviceOf
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import java.util.*
 
 plugins {
     id("net.fabricmc.fabric-loom")
@@ -130,57 +128,11 @@ afterEvaluate {
 tasks.withType<JavaCompile>().configureEach { options.release.set(25) }
 tasks.withType<KotlinCompile>().configureEach { compilerOptions { jvmTarget.set(JvmTarget.JVM_25) } }
 
-fun File.writeWithoutNestedJarMetadata() {
-    if (! isFile) return
-
-    val modJson = JsonSlurper().parse(this).let { parsed ->
-        @Suppress("UNCHECKED_CAST")
-        (parsed as Map<String, Any?>).toMutableMap()
-    }
-
-    modJson.remove("jars")
-    writeText(JsonOutput.prettyPrint(JsonOutput.toJson(modJson)))
-}
-
-fun ProcessResources.writeNestedJarMetadata() {
-    dependsOn("processIncludeJars")
-    inputs.dir(processedIncludeJarsDir)
-
-    doLast {
-        val modJsonFile = destinationDir.resolve("fabric.mod.json")
-        val modJson = JsonSlurper().parse(modJsonFile).let { parsed ->
-            @Suppress("UNCHECKED_CAST")
-            (parsed as Map<String, Any?>).toMutableMap()
-        }
-
-        modJson["jars"] = processedIncludeJarsDir.get().asFile.listFiles()
-            ?.filter { it.isFile && it.extension == "jar" }
-            ?.sortedBy { it.name }
-            ?.map { mapOf("file" to "META-INF/jars/${it.name}") }
-            .orEmpty()
-
-        modJsonFile.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(modJson)))
-    }
-}
-
-fun ProcessResources.writeBuildInfo() {
-    doLast {
-        val props = Properties()
-        props.setProperty("ci", (System.getenv("GITHUB_ACTIONS") == "true").toString())
-        props.setProperty("built_at", System.currentTimeMillis().toString())
-        destinationDir.resolve("build-info.properties").outputStream().use { props.store(it, null) }
-    }
-}
-
-tasks.named<ProcessResources>("processResources") {
-    doLast {
-        destinationDir.resolve("fabric.mod.json").writeWithoutNestedJarMetadata()
-    }
-}
+tasks.named<ProcessResources>("processResources") { removeNestedJarMetadata() }
 
 listOf("processCheatResources", "processLegitResources").forEach { taskName ->
     tasks.named<ProcessResources>(taskName) {
-        writeNestedJarMetadata()
+        writeNestedJarMetadata(processedIncludeJarsDir)
         writeBuildInfo()
     }
 }
@@ -189,8 +141,8 @@ tasks.named<Jar>("jar") {
     destinationDirectory.set(layout.buildDirectory.dir("tmp/intermediateJars"))
     archiveClassifier.set("dev")
 
-    from("LICENSE") {
-        rename { "${it}_$mod_name" }
+    from(rootProject.file("LICENSE")) {
+        rename("LICENSE", "LICENSE_$mod_name")
     }
 }
 
@@ -204,7 +156,8 @@ listOf("jarCheat", "jarLegit").forEach { taskName ->
             into("META-INF/jars")
         }
 
-        from(shadedLibraries.elements.map { jars -> jars.map(::zipTree) }) {
+        val archives = serviceOf<ArchiveOperations>()
+        from(shadedLibraries.elements.map { jars -> jars.map(archives::zipTree) }) {
             exclude(
                 "fabric.mod.json",
                 "**/module-info.class",

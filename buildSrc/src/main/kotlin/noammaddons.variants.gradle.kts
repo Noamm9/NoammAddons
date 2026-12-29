@@ -44,6 +44,15 @@ fun Configuration.copyAttributesFrom(other: Configuration) {
 val cheatSourceSet = sourceSets.create("cheat").apply { configurePreprocessedVariant(cheatJavaDir, cheatKotlinDir) }
 val legitSourceSet = sourceSets.create("legit").apply { configurePreprocessedVariant(legitJavaDir, legitKotlinDir) }
 
+if (! System.getProperty("idea.sync.active").toBoolean()) {
+    sourceSets.named("test") {
+        compileClasspath = cheatSourceSet.output + configurations["testCompileClasspath"]
+        runtimeClasspath = output + cheatSourceSet.output + configurations["testRuntimeClasspath"]
+    }
+
+    tasks.named<KotlinCompile>("compileTestKotlin") { friendPaths.setFrom(cheatSourceSet.output) }
+}
+
 tasks.named<KotlinCompile>("compileCheatKotlin") {
     dependsOn("preprocessCheat")
     inputs.dir(File(sourceRoot(), "kotlin"))
@@ -102,7 +111,7 @@ val jarCheat = tasks.register<ShadowJar>("jarCheat") {
     from(cheatSourceSet.output)
     archiveClassifier.set("cheat")
     destinationDirectory.set(rootLibsDir)
-    from("LICENSE") { rename { "${it}_$mod_name" } }
+    from(rootProject.file("LICENSE")) { rename("LICENSE", "LICENSE_$mod_name") }
 }
 
 val jarLegit = tasks.register<ShadowJar>("jarLegit") {
@@ -110,7 +119,7 @@ val jarLegit = tasks.register<ShadowJar>("jarLegit") {
     from(legitSourceSet.output)
     archiveClassifier.set("legit")
     destinationDirectory.set(rootLibsDir)
-    from("LICENSE") { rename { "${it}_$mod_name" } }
+    from(rootProject.file("LICENSE")) { rename("LICENSE", "LICENSE_$mod_name") }
 }
 
 val legitSourcesJar = tasks.register<Jar>("legitSourcesJar") {
@@ -154,6 +163,6 @@ val cheatComponent = softwareComponentFactory.adhoc("cheat").apply {
     addVariantsFromConfiguration(cheatRuntimeElements) { mapToMavenScope("runtime") }
 }
 
-tasks.named("build") {
-    dependsOn(jarCheat, jarLegit)
+tasks.named("assemble") {
+    setDependsOn(listOf(jarCheat, jarLegit))
 }

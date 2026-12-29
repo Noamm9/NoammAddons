@@ -16,8 +16,9 @@ tasks.named<ProcessResources>("processResources") {
         include("fabric.mod.json", "$modId.mixins.json")
     }
 
+    val versionProperties = mapOf("version" to projectVersion)
     filesMatching("fabric.mod.json") {
-        expand(mapOf("version" to projectVersion))
+        expand(versionProperties)
     }
 }
 
@@ -34,8 +35,9 @@ fun registerVariantResources(variantName: String, preprocessTask: TaskProvider<T
             include("fabric.mod.json", "$modId.mixins.json")
         }
 
+        val versionProperties = mapOf("version" to projectVersion)
         filesMatching("fabric.mod.json") {
-            expand(mapOf("version" to projectVersion))
+            expand(versionProperties)
         }
     }
     else tasks.named<ProcessResources>(taskName) {
@@ -47,8 +49,9 @@ fun registerVariantResources(variantName: String, preprocessTask: TaskProvider<T
             include("fabric.mod.json", "$modId.mixins.json")
         }
 
+        val versionProperties = mapOf("version" to projectVersion)
         filesMatching("fabric.mod.json") {
-            expand(mapOf("version" to projectVersion))
+            expand(versionProperties)
         }
     }
 }

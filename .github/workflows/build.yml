@@ -16,7 +16,7 @@ on:
       - "stonecutter.gradle.kts"
       - "versions/**"
   push:
-    branches: ["multiversion"]
+    branches: [ "multiversion" ]
     paths: *build-paths
 
 permissions:
@@ -60,7 +60,7 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Build legit and cheat variants for every Minecraft version
-        run: ./gradlew chiseledBuild --build-cache
+        run: ./gradlew chiseledBuild :26.2:classes :26.3:classes --build-cache
 
       - name: Upload 26.2 legit JAR
         uses: actions/upload-artifact@v7.0.2
