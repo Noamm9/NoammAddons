@@ -54,6 +54,13 @@ object PartyFinder: Feature(), ICommandProvider {
     private val maximumSeconds by SliderSetting("Maximum Seconds", 400, 60, 480, 1, suffix = "s").withDescription("Maximum S+ PB time in seconds.").showIf { autoKick.value }
     private val minimumSecrets by SliderSetting("Minimum Secrets", 0, 0, 200, 1, suffix = "k").withDescription("Minimum secrets in thousands.").showIf { autoKick.value }
     private val minimumMagicalPower by SliderSetting("Minimum MP", 0, 0, 3000, 10).withDescription("Minimum MP Set to 0 to disable. Skipped when Inventory API is off.").showIf { autoKick.value }
+    private val minimumCompletion by DropdownSetting(
+        "Minimum Completion", 2, listOf("None", "Completed", "S+"), listOf(
+            "Nobody is kicked for their completions or time.",
+            "Kicks players who never completed the floor. Their time doesn't matter.",
+            "Kicks players without an S+ or with an S+ slower than the time limit."
+        )
+    ).withDescription("What players need on the selected floor.").showIf { autoKick.value }
     private val minimumShards by ToggleSetting("Missing Shards").withDescription("Kicks players if they are missing essential dungeon shards like mimic/prince/bat shards.").showIf { autoKick.value }
 
     private val dungeonGroupJoinRegex = Regex("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$")
@@ -362,9 +369,10 @@ object PartyFinder: Feature(), ICommandProvider {
             val floorPrefix = if (masterMode.value) "M" else "F"
             val pbReq = formatTime(maximumSeconds.value * 1000)
             val pb = dungeonType.fastestTimeSPlus["$floor"]
-            if (pb == null) add("PB(No S+/$pbReq)")
-            else if (pb / 1000 > maximumSeconds.value) {
-                add("$floorPrefix$floor: PB(${formatTime(pb)}/$pbReq)")
+            when (minimumCompletion.value) {
+                1 -> if ((dungeonType.tierCompletions["$floor"] ?: 0) == 0) add("$floorPrefix$floor: No Completion")
+                2 -> if (pb == null) add("$floorPrefix$floor: No S+")
+                else if (pb / 1000 > maximumSeconds.value) add("$floorPrefix$floor: PB(${formatTime(pb)}/$pbReq)")
             }
 
             if (minimumSecrets.value > 0 && dungeons.secrets < minimumSecrets.value * 1000) {
