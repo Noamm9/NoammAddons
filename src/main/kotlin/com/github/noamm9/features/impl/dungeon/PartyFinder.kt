@@ -57,7 +57,6 @@ object PartyFinder: Feature(), ICommandProvider {
     private val minimumShards by ToggleSetting("Missing Shards").withDescription("Kicks players if they are missing essential dungeon shards like mimic/prince/bat shards.").showIf { autoKick.value }
 
     private val dungeonGroupJoinRegex = Regex("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$")
-    private val kickedPlayers = Collections.synchronizedSet(HashSet<String>())
 
     private val partyMembersRegex = Regex("^\\s*(\\w{1,16}):?\\s+(Archer|Tank|Berserk|Healer|Mage)\\s*\\((\\d+)\\)\\s*$")
     private val pfTimeRegex = Regex("(?<![\\w:.])(?:(?:sub\\s*)?(\\d{1,2})[:.]?([0-5])([\\dx])|sub\\s*(\\d{1,2}))(?![\\w:+]|\\.\\d|\\s*(?:mp|secret))", RegexOption.IGNORE_CASE) // https://regex101.com/r/9FIzMD/1
@@ -186,8 +185,6 @@ object PartyFinder: Feature(), ICommandProvider {
         }
 
         register<ContainerEvent.Close> { inPartyFinder = false }
-
-        register<WorldChangeEvent> { kickedPlayers.clear() }
 
         register<PartyEvent.FinderGroupSettings> {
             if (event.floor !in 1 .. autoKickFloor.options.size) return@register
@@ -346,12 +343,8 @@ object PartyFinder: Feature(), ICommandProvider {
     private suspend fun autoKickPlayer(name: String) {
         if (name.equalsOneOf("Noamm", mc.user.name)) return
 
-        if (name in kickedPlayers) {
-            ChatUtils.modMessage("&9AutoKick &f> &cAuto-kicking &e$name &c(previously kicked)")
-            ThreadUtils.scheduledTask(6) { ChatUtils.sendCommand("party kick $name") }
-            return
-        }
-
+        // check players again every time they join, even right after a kick:
+        // they may meet the requirements by now, and the message always shows the real reason
         val profile = ProfileUtils.getProfile(name).getOrElse {
             ChatUtils.modMessage("&9AutoKick &f> &cCouldn't check &e$name &c(${it.message?.take(60) ?: "lookup failed"}), not kicking")
             return
@@ -384,9 +377,6 @@ object PartyFinder: Feature(), ICommandProvider {
                 if (level != 10) add("${shard.removeFormatting()}($level/10)")
             }
         }.ifEmpty { return }
-
-        ThreadUtils.setTimeout(60 * 1000) { kickedPlayers.remove(name) }
-        kickedPlayers.add(name)
 
         if (informKicked.value) {
             ChatUtils.sendCommand("pc Kicking $name: ${reasons.joinToString(", ")}")
