@@ -14,10 +14,12 @@ import com.github.noamm9.utils.ChatUtils.removeFormatting
 import com.github.noamm9.utils.ChatUtils.toComponent
 import com.github.noamm9.utils.NumbersUtils.romanToDecimal
 import com.github.noamm9.utils.NumbersUtils.toFixed
+import com.github.noamm9.utils.dungeons.DungeonListener
 import com.github.noamm9.utils.dungeons.enums.DungeonClass
 import com.github.noamm9.utils.items.ItemRarity
 import com.github.noamm9.utils.items.ItemUtils.lore
 import com.github.noamm9.utils.items.ItemUtils.unformattedLore
+import com.github.noamm9.utils.location.LocationUtils
 import com.github.noamm9.utils.network.ProfileUtils
 import com.github.noamm9.utils.network.cache.ProfileCache
 import com.github.noamm9.utils.render.Render2D.drawString
@@ -31,6 +33,7 @@ import net.minecraft.network.chat.*
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 
 object PartyFinder: Feature(), ICommandProvider {
     private val showJoinStats by ToggleSetting("Join Stats", true).withDescription("Prints the dungeon stats of a player that joins your party.").section("Join Stats")
@@ -49,9 +52,17 @@ object PartyFinder: Feature(), ICommandProvider {
     ).withDescription("Shows player stats (Cata/Secrets/PB) in tooltip.")
 
     private val autoKick by ToggleSetting("Auto Kick", false).withDescription("Automatically kick players that don't meet requirements.").section("Auto Kick")
+    private val kickDuplicates by ToggleSetting("Kick Duplicate Classes", false).withDescription("Kicks players whose class is already taken. Works without Auto Kick.")
+    private val keepDuplicate by DropdownSetting(
+        "Duplicate To Keep", 0, listOf("First", "Higher Class Level", "Higher MP"), listOf(
+            "The player who joined first will stay in the party.",
+            "The player with the higher class level will stay in the party.",
+            "The player with more Magical Power will stay in the party. Compares class levels if the MP is unknown."
+        )
+    ).withDescription("Which player will stay in the party. You and players you already did a run with always stay.").showIf { kickDuplicates.value }
     private val autoKickFloor by DropdownSetting("Floor", 6, listOf("F1", "F2", "F3", "F4", "F5", "F6", "F7")).showIf { autoKick.value }
     private val masterMode by ToggleSetting("Master Mode", true).withDescription("Checks the selected floor in Master Mode (M1-M7) instead of the normal one (F1-F7). Set automatically when you create a group.").showIf { autoKick.value }
-    private val informKicked by ToggleSetting("Inform Kicked", false).withDescription("Send a party chat message before kicking.").showIf { autoKick.value }
+    private val informKicked by ToggleSetting("Inform Kicked", false).withDescription("Send a party chat message before kicking.").showIf { autoKick.value || kickDuplicates.value }
     private val maximumSeconds by SliderSetting("Maximum Seconds", 400, 60, 900, 1, suffix = "s").withDescription("Maximum S+ PB time in seconds.").showIf { autoKick.value }
     private val maximumMinutes by MinutesSliderSetting("Maximum Minutes", maximumSeconds).withDescription("Same as Maximum Seconds, in minutes and seconds.").showIf { autoKick.value }
     private val minimumSecrets by SliderSetting("Minimum Secrets", 0, 0, 200, 1, suffix = "k").withDescription("Minimum secrets in thousands.").showIf { autoKick.value }
@@ -66,6 +77,9 @@ object PartyFinder: Feature(), ICommandProvider {
     private val minimumShards by ToggleSetting("Missing Shards").withDescription("Kicks players if they are missing essential dungeon shards like mimic/prince/bat shards.").showIf { autoKick.value }
 
     private val dungeonGroupJoinRegex = Regex("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$")
+    private val classChangedRegex = Regex("^Party Finder > (\\w{1,16}) set their class to (\\w+) Level (\\d+)!$")
+    private data class PartyClass(val clazz: DungeonClass, val level: Int, val playedRun: Boolean = false)
+    private val partyClasses = ConcurrentHashMap<String, PartyClass>()
 
     private val partyMembersRegex = Regex("^\\s*(\\w{1,16}):?\\s+(Archer|Tank|Berserk|Healer|Mage)\\s*\\((\\d+)\\)\\s*$")
     private val pfTimeRegex = Regex("(?<![\\w:.])(?:(?:sub\\s*)?(\\d{1,2})[:.]?([0-5])([\\dx])|sub\\s*(\\d{1,2}))(?![\\w:+]|\\.\\d|\\s*(?:mp|secret))", RegexOption.IGNORE_CASE) // https://regex101.com/r/9FIzMD/1
@@ -221,7 +235,33 @@ object PartyFinder: Feature(), ICommandProvider {
             selectedClass = DungeonClass.fromName(className)
         }
 
+        register<PartyEvent.Left> { partyClasses.clear() }
+
+        register<PartyEvent.MemberLeft> { partyClasses.remove(event.name) }
+
+        // players can still switch class after joining the group
+        register<DungeonEvent.RunStartedEvent> {
+            for (teammate in DungeonListener.dungeonTeammates) {
+                if (teammate.clazz == DungeonClass.Empty) continue
+                if (teammate.name == mc.user.name) selectedClass = teammate.clazz
+                else if (! PartyUtils.isFormerMember(teammate.name)) partyClasses[teammate.name] = PartyClass(teammate.clazz, teammate.clazzLvl, true)
+            }
+        }
+
+        register<ChatMessageEvent> {
+            val (name, className, level) = classChangedRegex.find(event.unformattedText)?.destructured ?: return@register
+            val clazz = DungeonClass.fromName(className)
+
+            if (name == mc.user.name) selectedClass = clazz
+            // no entry means they didn't join through the party finder, so they were invited and should stay
+            else partyClasses[name] = PartyClass(clazz, level.toInt(), partyClasses[name]?.playedRun ?: true)
+        }
+
         register<PartyEvent.FinderGroupSettings> {
+            if (kickDuplicates.value && selectedClass == DungeonClass.Empty) {
+                ChatUtils.modMessage("&9AutoKick &f> &cYour class is unknown. &fEnable the Catacombs widget in &e/widgets &for select your class again to kick its duplicates.")
+            }
+
             if (event.floor !in 1 .. autoKickFloor.options.size) return@register
             val previousSettings = Triple(autoKickFloor.value, masterMode.value, maximumSeconds.value)
             autoKickFloor.value = event.floor - 1
@@ -242,17 +282,29 @@ object PartyFinder: Feature(), ICommandProvider {
         }
 
         register<ChatMessageEvent> {
-            if (! autoKick.value && ! showJoinStats.value) return@register
-            val name = dungeonGroupJoinRegex.find(event.unformattedText)?.groupValues?.getOrNull(1) ?: return@register
-            if (name == mc.user.name) return@register
+            val (name, className, level) = dungeonGroupJoinRegex.find(event.unformattedText)?.destructured ?: return@register
+            val clazz = DungeonClass.fromName(className)
+
+            if (name == mc.user.name) {
+                selectedClass = clazz
+                return@register
+            }
+
+            val rivals = mutableSetOf<String>()
+            if (clazz != DungeonClass.Empty) {
+                if (kickDuplicates.value && PartyUtils.isLeader()) {
+                    partyClasses.forEach { (member, info) -> if (member != name && info.clazz == clazz) rivals.add(member) }
+                    if (clazz == selectedClass || (rivals.isNotEmpty() && keepDuplicate.value == 0)) return@register kickPlayer(name, "Duplicate ${clazz.name}")
+                }
+                partyClasses[name] = PartyClass(clazz, level.toInt())
+            }
+
+            if (! autoKick.value && ! showJoinStats.value && rivals.isEmpty()) return@register
 
             // the party finder tooltip may have cached them long before they got their S+
             ProfileCache.removeOutdated(name)
 
-            scope.launch {
-                if (showJoinStats.value) printPlayerStats(name)
-                if (autoKick.value && PartyUtils.isLeader()) autoKickPlayer(name)
-            }
+            scope.launch { handleJoin(name, clazz, rivals) }
         }
     }
 
@@ -375,14 +427,22 @@ object PartyFinder: Feature(), ICommandProvider {
         ChatUtils.chat("&a&l------------------------------------&r")
     }
 
-    private suspend fun autoKickPlayer(name: String) {
-        if (name.equalsOneOf("Noamm", mc.user.name)) return
+    private suspend fun handleJoin(name: String, clazz: DungeonClass, rivals: Set<String>) {
+        val beaten = beatenDuplicates(name, clazz, rivals) ?: return
+        if (showJoinStats.value) printPlayerStats(name)
+        if (! autoKick.value || ! PartyUtils.isLeader() || autoKickPlayer(name)) replaceDuplicates(name, beaten)
+        // someone who couldn't be checked must not replace a player who already passed
+        else if (beaten.isNotEmpty() && partyClasses.containsKey(name)) kickPlayer(name, "Duplicate ${clazz.name}")
+    }
+
+    private suspend fun autoKickPlayer(name: String): Boolean {
+        if (name.equalsOneOf("Noamm", mc.user.name)) return true
 
         // check players again every time they join, even right after a kick:
         // they may meet the requirements by now, and the message always shows the real reason
         val profile = ProfileUtils.getProfile(name).getOrElse {
             ChatUtils.modMessage("&9AutoKick &f> &cCouldn't check &e$name &c(${it.message?.take(60) ?: "lookup failed"}), not kicking")
-            return
+            return false
         }
 
         val reasons = mutableListOf<String>().apply {
@@ -412,14 +472,65 @@ object PartyFinder: Feature(), ICommandProvider {
             if (minimumShards.value) profile.shards.forEach { (shard, level) ->
                 if (level != 10) add("${shard.removeFormatting()}($level/10)")
             }
-        }.ifEmpty { return }
+        }.ifEmpty { return true }
+
+        kickPlayer(name, reasons.joinToString(", "))
+        return false
+    }
+
+    // null means the new player lost and is already being kicked
+    private suspend fun beatenDuplicates(name: String, clazz: DungeonClass, rivals: Set<String>): Map<String, String>? {
+        val beaten = mutableMapOf<String, String>()
+
+        for (rival in rivals) {
+            val (stat, joined, current) = compareDuplicates(name, rival) ?: continue
+            if (joined > current && partyClasses[rival]?.playedRun != true) {
+                beaten[rival] = "Duplicate ${clazz.name}($stat $current/$joined), sorry!"
+                continue
+            }
+
+            kickPlayer(name, "Duplicate ${clazz.name}" + when {
+                joined < current -> "($stat $joined/$current), sorry!"
+                joined == current -> "($stat $joined/$current)"
+                else -> ""
+            })
+            return null
+        }
+
+        return beaten
+    }
+
+    private suspend fun compareDuplicates(name: String, rival: String): Triple<String, Int, Int>? {
+        if (keepDuplicate.value == 2) {
+            val joinedMp = getMagicalPower(name)
+            val currentMp = getMagicalPower(rival)
+            // one of them may have left while the profiles were loading
+            if (joinedMp != null && currentMp != null && partyClasses.containsKey(name) && partyClasses.containsKey(rival)) {
+                return Triple("MP", joinedMp, currentMp)
+            }
+        }
+
+        return Triple("Level", partyClasses[name]?.level ?: return null, partyClasses[rival]?.level ?: return null)
+    }
+
+    private suspend fun getMagicalPower(name: String) = ProfileUtils.getProfile(name).getOrNull()?.takeIf { it.talismanBagData.isNotBlank() }?.magicalPower
+
+    private fun replaceDuplicates(name: String, beaten: Map<String, String>) {
+        for ((rival, reason) in beaten) {
+            if (! partyClasses.containsKey(name) || ! PartyUtils.isLeader() || LocationUtils.inDungeon) return
+            if (partyClasses[rival]?.playedRun == false) kickPlayer(rival, reason)
+        }
+    }
+
+    private fun kickPlayer(name: String, reason: String) {
+        partyClasses.remove(name)
 
         if (informKicked.value) {
-            ChatUtils.sendCommand("pc Kicking $name: ${reasons.joinToString(", ")}")
+            ChatUtils.sendCommand("pc Kicking $name: $reason")
             ThreadUtils.scheduledTask(6) { ChatUtils.sendCommand("party kick $name") }
         }
         else {
-            ChatUtils.modMessage("&cKicking &e$name:&r ${reasons.joinToString(", ")}")
+            ChatUtils.modMessage("&cKicking &e$name:&r $reason")
             ChatUtils.sendCommand("party kick $name")
         }
     }

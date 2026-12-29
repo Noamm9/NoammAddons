@@ -136,7 +136,7 @@ object PartyUtils: ISelfInit {
         register<DungeonEvent.RunStartedEvent> {
             if (! isInParty) return@register
             for (t in DungeonListener.dungeonTeammates) {
-                if (t.isDead || formerMembers.has(t.name)) continue
+                if (t.isDead || isFormerMember(t.name)) continue
                 upsert(t.name, state = OnlineState.ONLINE)
             }
         }
@@ -175,6 +175,7 @@ object PartyUtils: ISelfInit {
 
     fun isLeader() = getRole() == PartyRole.LEADER
     fun isMember(name: String) = getMember(name) != null
+    fun isFormerMember(name: String) = formerMembers.has(name)
     fun canInvite() = getRole() in setOf(PartyRole.LEADER, PartyRole.MOD)
 
     private fun handleLine(text: String, formatted: String) {
