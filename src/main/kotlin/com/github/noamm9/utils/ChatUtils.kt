@@ -216,10 +216,10 @@ object ChatUtils: ISelfInit {
     private var title = ""
     private var subtitle = ""
 
-    fun showTitle(title: Any? = "", subtitle: Any? = "") {
+    fun showTitle(title: Any? = "", subtitle: Any? = "", ticks: Int = 40) {
         this.title = title.toString()
         this.subtitle = subtitle.toString()
-        ThreadUtils.scheduledTask(40, titleRenderer::unregister)
+        ThreadUtils.scheduledTask(ticks, titleRenderer::unregister)
         titleRenderer.register()
     }
 

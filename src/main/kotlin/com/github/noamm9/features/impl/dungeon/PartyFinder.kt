@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import net.minecraft.network.chat.*
+import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
 import java.util.*
@@ -56,6 +57,8 @@ object PartyFinder: Feature(), ICommandProvider {
     private val minimumMagicalPower by SliderSetting("Minimum MP", 0, 0, 3000, 10).withDescription("Minimum MP Set to 0 to disable. Skipped when Inventory API is off.").showIf { autoKick.value }
     private val minimumShards by ToggleSetting("Missing Shards").withDescription("Kicks players if they are missing essential dungeon shards like mimic/prince/bat shards.").showIf { autoKick.value }
 
+    private val delistAlert by ToggleSetting("Delist Alert").withDescription("Shows a title and plays a soft sound when your group drops out of the Party Finder because a player left or got kicked.").section("Alerts")
+
     private val dungeonGroupJoinRegex = Regex("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$")
     private val kickedPlayers = Collections.synchronizedSet(HashSet<String>())
 
@@ -68,6 +71,10 @@ object PartyFinder: Feature(), ICommandProvider {
     private val classOrder = listOf(DungeonClass.Archer, DungeonClass.Tank, DungeonClass.Berserk, DungeonClass.Healer, DungeonClass.Mage)
     private var selectedClass = DungeonClass.Empty
     private var inPartyFinder = false
+
+    private enum class GroupState { NONE, LISTED, FULL }
+    private var groupState = GroupState.NONE
+    private var lastLeave = 0L
 
     private val fetchSemaphore = Semaphore(5)
     private val pendingFetches = Collections.synchronizedSet(HashSet<String>())
@@ -184,6 +191,31 @@ object PartyFinder: Feature(), ICommandProvider {
                 }
             }
         }
+
+        register<ChatMessageEvent> {
+            when (event.unformattedText) {
+                "Party Finder > Your party has been queued in the dungeon finder!" -> groupState = GroupState.LISTED
+
+                "Party Finder > Your dungeon group is full! Click here to warp to the dungeon!" -> {
+                    groupState = GroupState.FULL
+                    // this message can arrive just after the last player was already kicked
+                    if (System.currentTimeMillis() - lastLeave < 2000) checkFullGroup()
+                }
+
+                // the whole party was disbanded because the only other player is gone
+                "Party Finder > Your group has been removed from the party finder!" -> if (groupState == GroupState.LISTED) alertDelisted()
+
+                // we took the group down ourselves, no need to tell us
+                "Party Finder > Your group has been de-listed!", "You left the party." -> groupState = GroupState.NONE
+            }
+        }
+
+        register<PartyEvent.MemberLeft> {
+            lastLeave = System.currentTimeMillis()
+            checkFullGroup()
+        }
+
+        register<DungeonEvent.RunStartedEvent> { groupState = GroupState.NONE }
 
         register<ContainerEvent.Close> { inPartyFinder = false }
 
@@ -431,6 +463,24 @@ object PartyFinder: Feature(), ICommandProvider {
         }
 
         return ""
+    }
+
+    // hypixel takes a full group out of the party finder and doesn't list it again when someone leaves
+    private fun checkFullGroup() {
+        if (groupState != GroupState.FULL) return
+
+        // for about 5 seconds hypixel only answers "You are already queued with a party!", so an earlier alert would be useless
+        ThreadUtils.scheduledTask(100) {
+            if (groupState == GroupState.FULL && PartyUtils.isLeader() && PartyUtils.partySize < 5) alertDelisted()
+        }
+    }
+
+    private fun alertDelisted() {
+        groupState = GroupState.NONE
+        if (! delistAlert.value) return
+        // the party is already empty after a disband, but we are still there
+        ChatUtils.showTitle("&cNot in Party Finder", "&e${PartyUtils.partySize.coerceAtLeast(1)}/5 players", 100)
+        SoundUtils.playSound(SoundEvents.NOTE_BLOCK_CHIME, 0.5f)
     }
 
     private fun getColor(level: Int) = when {
