@@ -143,7 +143,7 @@ open class FeatureConfigWindow(feature: Feature): FeatureWindow(feature) {
                 isInsideContent(mouseX.toFloat(), mouseY.toFloat())
 
             if (isHovered) {
-                TooltipManager.hover(setting.config.description, mouseX, mouseY)
+                TooltipManager.hover(setting.getTooltip(mouseX, mouseY), mouseX, mouseY)
             }
 
             currentY += setting.height + settingSpacing
