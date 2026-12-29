@@ -26,9 +26,8 @@ import com.github.noamm9.utils.render.Render2D.drawString
 import com.github.noamm9.utils.render.RenderHelper.width
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.*
 import net.minecraft.network.chat.*
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
@@ -102,6 +101,7 @@ object PartyFinder: Feature(), ICommandProvider {
     private var inPartyFinder = false
 
     private val fetchSemaphore = Semaphore(5)
+    private val joinLock = Mutex()
     private val pendingFetches = Collections.synchronizedSet(HashSet<String>())
 
     private val headSlots = setOf(
@@ -304,7 +304,18 @@ object PartyFinder: Feature(), ICommandProvider {
             // the party finder tooltip may have cached them long before they got their S+
             ProfileCache.removeOutdated(name)
 
-            scope.launch { handleJoin(name, clazz, rivals) }
+            scope.launch {
+                // load the stats before waiting, so a slow request doesn't hold up the other players
+                if (autoKick.value || showJoinStats.value) ProfileUtils.getProfile(name)
+
+                joinLock.withLock {
+                    handleJoin(name, clazz, rivals)
+
+                    // wait until the kick went through, or its messages end up in the stats of the next player
+                    val kicked = (rivals + name).filter { ! partyClasses.containsKey(it) }
+                    withTimeoutOrNull(1500) { while (kicked.any(PartyUtils::isMember)) delay(50) }
+                }
+            }
         }
     }
 
