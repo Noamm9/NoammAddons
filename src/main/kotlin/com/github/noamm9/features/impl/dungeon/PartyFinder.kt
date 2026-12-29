@@ -284,7 +284,7 @@ object PartyFinder: Feature(), ICommandProvider {
             catacombs.tierCompletions.let { completionObj ->
                 val highestFloor = completionObj.keys.mapNotNull(String::toIntOrNull).maxOrNull() ?: return@let null
                 val shownFloor = selectedFloor ?: highestFloor
-                val header = "  &aFloor Completions &7(F$shownFloor): ${catacombs.fastestTimeSPlus["$shownFloor"]?.let(::formatTime) ?: "N/A"}"
+                val header = "  &aFloor Completions &7(F$shownFloor): ${catacombs.fastestTimeSPlus["$shownFloor"]?.let(::formatTime) ?: "No S+"}"
                 val hover = (0 .. highestFloor).joinToString("\n") { floor ->
                     val pb = catacombs.fastestTimeSPlus["$floor"]?.let(::formatTime) ?: "&cNo Comp"
                     val floorName = if (floor == 0) "Entrance" else floor.toString()
@@ -298,7 +298,7 @@ object PartyFinder: Feature(), ICommandProvider {
             masterCatacombs.tierCompletions.let { completionObj ->
                 val highestFloor = completionObj.keys.mapNotNull(String::toIntOrNull).maxOrNull() ?: return@let null
                 val shownFloor = selectedFloor ?: highestFloor
-                val header = "  &l&4Master Completions &7(M$shownFloor): ${masterCatacombs.fastestTimeSPlus["$shownFloor"]?.let(::formatTime) ?: "N/A"}"
+                val header = "  &l&4Master Completions &7(M$shownFloor): ${masterCatacombs.fastestTimeSPlus["$shownFloor"]?.let(::formatTime) ?: "No S+"}"
                 val hover = (1 .. highestFloor).joinToString("\n") { floor ->
                     val pb = masterCatacombs.fastestTimeSPlus["$floor"]?.let(::formatTime) ?: "&cNo Comp"
                     "&c&l*&4 Floor $floor: ${completionObj["$floor"]?.let { "&e$it &7(&6S+ &e$pb&7)" } ?: "&cDNF"}"
@@ -403,7 +403,7 @@ object PartyFinder: Feature(), ICommandProvider {
                     if (showTooltipStats["Magical Power"]) append("§8[${if (data.talismanBagData.isBlank()) "§cAPI off" else "§d${data.magicalPower}"}§8]§r ")
                     if (showTooltipStats["PB Time"]) {
                         val pbObj = if (type == 'F') data.dungeons.catacombs else data.dungeons.masterCatacombs
-                        val pb = pbObj.fastestTimeSPlus["$floor"]?.let(::formatTime) ?: "N/A"
+                        val pb = pbObj.fastestTimeSPlus["$floor"]?.let(::formatTime) ?: "No S+"
                         append("§8[§9$pb§8]§r ")
                     }
                 }
