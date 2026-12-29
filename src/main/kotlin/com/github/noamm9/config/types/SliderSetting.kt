@@ -7,7 +7,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonPrimitive
 import kotlin.math.round
 
-class SliderSetting<T: Number>(
+open class SliderSetting<T: Number>(
     name: String,
     defaultValue: T,
     val min: T,
@@ -34,7 +34,9 @@ class SliderSetting<T: Number>(
         return steppedValue.convertToType()
     }
 
-    fun stringify(v: T): String {
+    open fun parse(text: String) = text.toDoubleOrNull()
+
+    open fun stringify(v: T): String {
         return when (v) {
             is Int, is Long -> v.toLong().toString()
             else -> {

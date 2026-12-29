@@ -72,7 +72,8 @@ class SliderWidget<T: Number>(config: SliderSetting<T>): Widget<T>(config) {
             if (mouseX >= textX && mouseY <= y + 12f) {
                 inputBuffer = cfg.stringify(value)
                 inputHandler = TextInputHandler({ inputBuffer }, { inputBuffer = it }).apply {
-                    inputFilter = { text -> text.filter { it.isDigit() || it == '.' || it == '-' } }
+                    // ':' is for sliders that show minutes, the others ignore a number with it
+                    inputFilter = { text -> text.filter { it.isDigit() || it == '.' || it == '-' || it == ':' } }
                     listening = true
                 }
                 dragging = false
@@ -95,7 +96,7 @@ class SliderWidget<T: Number>(config: SliderSetting<T>): Widget<T>(config) {
     override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         if (! isTyping) return false
         if (keyCode == InputConstants.KEY_RETURN) {
-            inputBuffer.toDoubleOrNull()?.let { value = cfg.snapToStep(it) }
+            cfg.parse(inputBuffer)?.let { value = cfg.snapToStep(it) }
         }
         inputHandler?.keyPressed(KeyEvent(keyCode, scanCode, modifiers))
         return true
