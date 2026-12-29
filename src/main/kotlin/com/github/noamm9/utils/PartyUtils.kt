@@ -212,7 +212,9 @@ object PartyUtils: ISelfInit {
             return
         }
 
-        if (text == QUEUING_PARTY && createdGroup && ! isInParty) {
+        // don't check isInParty here: someone can join right after a disband, before the group is queued again,
+        // and then we would be in a party without a leader until the run starts
+        if (text == QUEUING_PARTY && createdGroup && partyLeader == null) {
             createdGroup = false
             setLeader(self)
         }
