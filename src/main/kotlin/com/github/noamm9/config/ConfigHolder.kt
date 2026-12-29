@@ -9,7 +9,8 @@ abstract class ConfigHolder<T>(val name: String, val defaultValue: T) {
     var visibility: () -> Boolean = { true }
     var changeListener: ((T) -> Unit)? = null
 
-    var value: T = defaultValue
+    // open so a setting can show the value of another one, see MinutesSliderSetting
+    open var value: T = defaultValue
         set(value) {
             field = value
             if (NoammAddons.isLoaded) {
