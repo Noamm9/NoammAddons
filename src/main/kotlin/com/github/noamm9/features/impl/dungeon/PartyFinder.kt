@@ -49,7 +49,7 @@ object PartyFinder: Feature(), ICommandProvider {
 
     private val autoKick by ToggleSetting("Auto Kick", false).withDescription("Automatically kick players that don't meet requirements.").section("Auto Kick")
     private val autoKickFloor by DropdownSetting("Floor", 6, listOf("F1", "F2", "F3", "F4", "F5", "F6", "F7")).showIf { autoKick.value }
-    private val masterMode by ToggleSetting("Master Mode", true).showIf { autoKick.value }
+    private val masterMode by ToggleSetting("Master Mode", true).withDescription("Checks the selected floor in Master Mode (M1-M7) instead of the normal one (F1-F7). Set automatically when you create a group.").showIf { autoKick.value }
     private val informKicked by ToggleSetting("Inform Kicked", false).withDescription("Send a party chat message before kicking.").showIf { autoKick.value }
     private val maximumSeconds by SliderSetting("Maximum Seconds", 400, 60, 900, 1, suffix = "s").withDescription("Maximum S+ PB time in seconds.").showIf { autoKick.value }
     private val maximumMinutes by MinutesSliderSetting("Maximum Minutes", maximumSeconds).withDescription("Same as Maximum Seconds, in minutes and seconds.").showIf { autoKick.value }
