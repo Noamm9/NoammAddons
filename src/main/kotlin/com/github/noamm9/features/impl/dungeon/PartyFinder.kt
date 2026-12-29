@@ -14,7 +14,7 @@ import com.github.noamm9.utils.ChatUtils.removeFormatting
 import com.github.noamm9.utils.ChatUtils.toComponent
 import com.github.noamm9.utils.NumbersUtils.romanToDecimal
 import com.github.noamm9.utils.NumbersUtils.toFixed
-import com.github.noamm9.utils.dungeons.DungeonListener
+import com.github.noamm9.utils.dungeons.*
 import com.github.noamm9.utils.dungeons.enums.DungeonClass
 import com.github.noamm9.utils.items.ItemRarity
 import com.github.noamm9.utils.items.ItemUtils.lore
@@ -49,6 +49,8 @@ object PartyFinder: Feature(), ICommandProvider {
             "PB Time" to false
         )
     ).withDescription("Shows player stats (Cata/Secrets/PB) in tooltip.")
+
+    private val enterWhenFull by ToggleSetting("Enter When Full", false).withDescription("Enters the dungeon when your group is full and nobody has to be kicked. Only works if you are the party leader.").section("Auto Enter")
 
     private val autoKick by ToggleSetting("Auto Kick", false).withDescription("Automatically kick players that don't meet requirements.").section("Auto Kick")
     private val kickDuplicates by ToggleSetting("Kick Duplicate Classes", false).withDescription("Kicks players whose class is already taken. Works without Auto Kick.")
@@ -109,6 +111,10 @@ object PartyFinder: Feature(), ICommandProvider {
             if (value != DungeonClass.Empty && value != savedClass.get()) savedClass.set(value)
         }
     private var inPartyFinder = false
+
+    private val joinChecks = ConcurrentHashMap.newKeySet<Job>()
+    private var groupInstance: String? = null
+    private var enterJob: Job? = null
 
     private val fetchSemaphore = Semaphore(5)
     private val joinLock = Mutex()
@@ -235,6 +241,14 @@ object PartyFinder: Feature(), ICommandProvider {
         register<ContainerEvent.Close> { inPartyFinder = false }
 
         register<PartyEvent.FinderGroupSettings> {
+            groupInstance = (if (event.masterMode) "MASTER_" else "") + "CATACOMBS_" + (if (event.floor > 0) "FLOOR_" else "") + DungeonUtils.FLOOR_NAMES[event.floor]
+        }
+
+        register<ChatMessageEvent> {
+            if (enterWhenFull.value && event.unformattedText == "Party Finder > Your dungeon group is full! Click here to warp to the dungeon!") enterDungeon()
+        }
+
+        register<PartyEvent.FinderGroupSettings> {
             val classes = TabListUtils.getTabList().mapNotNull { (line) -> tabClassRegex.matchEntire(line.string.removeFormatting())?.groupValues?.get(1) }
             // more than one would mean that the widget doesn't show which one is selected
             classes.singleOrNull()?.let { selectedClass = DungeonClass.fromName(it) }
@@ -314,7 +328,7 @@ object PartyFinder: Feature(), ICommandProvider {
             // the party finder tooltip may have cached them long before they got their S+
             ProfileCache.removeOutdated(name)
 
-            scope.launch {
+            val check = scope.launch {
                 // load the stats before waiting, so a slow request doesn't hold up the other players
                 if (autoKick.value || showJoinStats.value) ProfileUtils.getProfile(name)
 
@@ -326,6 +340,8 @@ object PartyFinder: Feature(), ICommandProvider {
                     withTimeoutOrNull(1500) { while (kicked.any(PartyUtils::isMember)) delay(50) }
                 }
             }
+            joinChecks.add(check)
+            check.invokeOnCompletion { joinChecks.remove(check) }
         }
     }
 
@@ -594,6 +610,20 @@ object PartyFinder: Feature(), ICommandProvider {
         }
 
         return ""
+    }
+
+    private fun enterDungeon() {
+        enterJob?.cancel()
+        enterJob = scope.launch {
+            // the group counts as full before the last player was checked, and even just after they were kicked
+            joinChecks.toList().joinAll()
+            delay(3000)
+
+            if (! PartyUtils.isLeader() || PartyUtils.partySize < 5 || LocationUtils.inDungeon) return@launch
+            val instance = groupInstance ?: return@launch ChatUtils.modMessage("&cCouldn't enter the dungeon, the floor of your group is unknown.")
+            ChatUtils.modMessage("&aThe party is full, entering the dungeon.")
+            ChatUtils.sendCommand("joininstance $instance")
+        }
     }
 
     private fun getColor(level: Int) = when {
