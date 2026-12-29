@@ -53,6 +53,11 @@ class DropdownWidget(config: DropdownSetting): Widget<Int>(config) {
         ctx.disableScissor()
     }
 
+    override fun getTooltip(mouseX: Int, mouseY: Int): String? {
+        if (! expanded || mouseY < y + 20) return super.getTooltip(mouseX, mouseY)
+        return cfg.optionDescriptions.getOrNull((mouseY - y - 20) / 16)
+    }
+
     override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
         if (mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + 20) {
             if (button == InputConstants.MOUSE_BUTTON_LEFT) {
