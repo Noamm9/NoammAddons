@@ -2,6 +2,7 @@ package com.github.noamm9.ui.hud
 
 import com.github.noamm9.config.ConfigManager
 import com.github.noamm9.features.FeatureManager
+import com.github.noamm9.ui.clickgui.ClickGuiScreen
 import com.github.noamm9.ui.clickgui.components.settings.Style
 import com.github.noamm9.ui.utils.Resolution
 import com.github.noamm9.ui.utils.components.UIButton
@@ -32,6 +33,7 @@ class HudEditorScreen: Screen(Component.literal("HudEditor")) {
         val bandColor = Color(80, 140, 255)
     }
 
+    private val parent = minecraft.gui.screen() as? ClickGuiScreen
     private val huds = FeatureManager.hudElements.filter(HudElement::toggle)
     private val selected = linkedSetOf<HudElement>()
 
@@ -325,6 +327,8 @@ class HudEditorScreen: Screen(Component.literal("HudEditor")) {
         }
         return true
     }
+
+    override fun onClose() = minecraft.gui.setScreen(parent)
 
     override fun removed() {
         ConfigManager.save()
