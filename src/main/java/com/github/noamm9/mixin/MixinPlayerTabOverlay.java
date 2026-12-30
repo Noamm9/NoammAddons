@@ -1,6 +1,7 @@
 package com.github.noamm9.mixin;
 
 import com.github.noamm9.features.impl.dev.cosmetics.badges.BadgeText;
+import com.github.noamm9.interfaces.ITabListEntry;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
@@ -16,6 +17,6 @@ public class MixinPlayerTabOverlay {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;getNameForDisplay(Lnet/minecraft/client/multiplayer/PlayerInfo;)Lnet/minecraft/network/chat/Component;")
     )
     private Component decoratePlayerName(PlayerTabOverlay overlay, PlayerInfo info, Operation<Component> original) {
-        return BadgeText.decorate(original.call(overlay, info), info);
+        return BadgeText.decorateTabName(original.call(overlay, info), ((ITabListEntry) info).noammaddons$getIgn());
     }
 }

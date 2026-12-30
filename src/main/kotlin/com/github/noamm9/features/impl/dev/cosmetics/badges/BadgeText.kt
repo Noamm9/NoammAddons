@@ -1,11 +1,9 @@
 package com.github.noamm9.features.impl.dev.cosmetics.badges
 
 import com.github.noamm9.NoammAddons.MOD_ID
-import com.github.noamm9.NoammAddons.mc
 import com.github.noamm9.features.impl.dev.Cosmetics
 import com.github.noamm9.features.impl.dev.cosmetics.CosmeticData
 import com.github.noamm9.utils.ChatUtils.unformattedText
-import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FontDescription
 import net.minecraft.resources.Identifier
@@ -15,6 +13,7 @@ object BadgeText {
     private val font = FontDescription.Resource(Identifier.fromNamespaceAndPath(MOD_ID, "badges"))
     private val tabNameRegex = Regex("""^\[\d+] (?:\[[^]]+] )*(\w{1,16})""")
     @Volatile private var prefixes = emptyMap<UUID, Component>()
+    @Volatile private var prefixesByIgn = emptyMap<String, Component>()
     @Volatile private var lastPeople = emptyMap<UUID, CosmeticData>()
 
     fun init(people: Map<UUID, CosmeticData>) {
@@ -23,8 +22,9 @@ object BadgeText {
     }
 
     fun rebuild() {
-        prefixes = lastPeople.mapNotNull { (uuid, data) ->
-            val glyphs = data.badges.mapNotNull { BadgeManager.charOf(it) }.ifEmpty { return@mapNotNull null }
+        val people = lastPeople
+        val byUuid = people.mapNotNull { (uuid, data) ->
+            val glyphs = data.badges.mapNotNull(BadgeManager::charOf).ifEmpty { return@mapNotNull null }
 
             val prefix = Component.empty()
             glyphs.forEachIndexed { index, glyph ->
@@ -37,20 +37,17 @@ object BadgeText {
 
             uuid to prefix
         }.toMap()
+        prefixes = byUuid
+        prefixesByIgn = byUuid.mapKeys { people.getValue(it.key).ign }
     }
 
-    @JvmStatic
-    fun decorate(name: Component, uuid: UUID): Component {
+    @JvmStatic fun decorate(name: Component, uuid: UUID) = prepend(name, prefixes[uuid])
+    @JvmStatic fun decorateTabName(name: Component, ign: String) = prepend(name, prefixesByIgn[ign])
+    @JvmStatic fun parseTabIgn(name: Component) = tabNameRegex.find(name.unformattedText)?.groupValues?.get(1)
+
+    private fun prepend(name: Component, prefix: Component?): Component {
         if (! Cosmetics.enabled || ! Cosmetics.showBadges.value) return name
-        val prefix = prefixes[uuid] ?: return name
+        if (prefix == null) return name
         return Component.empty().append(prefix).append(name)
-    }
-
-    /** SkyBlock fills the tab list with fake entries that have random UUIDs, so the real player has to be looked up by name. */
-    @JvmStatic
-    fun decorate(name: Component, info: PlayerInfo): Component {
-        val ign = tabNameRegex.find(name.unformattedText)?.groupValues?.get(1)
-        val player = ign?.let { mc.connection?.getPlayerInfo(it) } ?: info
-        return decorate(name, player.profile.id)
     }
 }
