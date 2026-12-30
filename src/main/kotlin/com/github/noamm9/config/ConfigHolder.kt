@@ -17,5 +17,7 @@ abstract class ConfigHolder<T>(val name: String, val defaultValue: T) {
             }
         }
 
+    open val isDefault get() = value == defaultValue
+
     open fun reset() = ::value.set(defaultValue)
 }
