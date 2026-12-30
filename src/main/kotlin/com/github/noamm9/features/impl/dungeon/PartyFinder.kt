@@ -57,7 +57,7 @@ object PartyFinder: Feature(), ICommandProvider {
     private val minimumMagicalPower by SliderSetting("Minimum MP", 0, 0, 3000, 10).withDescription("Minimum MP Set to 0 to disable. Skipped when Inventory API is off.").showIf { autoKick.value }
     private val minimumShards by ToggleSetting("Missing Shards").withDescription("Kicks players if they are missing essential dungeon shards like mimic/prince/bat shards.").showIf { autoKick.value }
 
-    private val delistAlert by ToggleSetting("Delist Alert").withDescription("Shows a title and plays a soft sound when your group drops out of the Party Finder because a player left or got kicked.").section("Alerts")
+    private val delistAlert by ToggleSetting("Delist Alert").withDescription("Shows a title and a chat message and plays a soft sound when your group drops out of the Party Finder because a player left or got kicked.").section("Alerts")
 
     private val dungeonGroupJoinRegex = Regex("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$")
     private val kickedPlayers = Collections.synchronizedSet(HashSet<String>())
@@ -479,7 +479,10 @@ object PartyFinder: Feature(), ICommandProvider {
         groupState = GroupState.NONE
         if (! delistAlert.value) return
         // the party is already empty after a disband, but we are still there
-        ChatUtils.showTitle("&cNot in Party Finder", "&e${PartyUtils.partySize.coerceAtLeast(1)}/5 players", 100)
+        val players = "${PartyUtils.partySize.coerceAtLeast(1)}/5 players"
+        ChatUtils.showTitle("&cNot in Party Finder", "&e$players", 100, 1.6f)
+        // the title is easy to miss while a menu is open
+        ChatUtils.modMessage("&cYour group is not in the Party Finder anymore. &e($players)")
         SoundUtils.playSound(SoundEvents.NOTE_BLOCK_CHIME, 0.5f)
     }
 

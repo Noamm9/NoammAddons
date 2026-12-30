@@ -215,10 +215,12 @@ object ChatUtils: ISelfInit {
 
     private var title = ""
     private var subtitle = ""
+    private var titleScale = 1f
 
-    fun showTitle(title: Any? = "", subtitle: Any? = "", ticks: Int = 40) {
+    fun showTitle(title: Any? = "", subtitle: Any? = "", ticks: Int = 40, scale: Float = 1f) {
         this.title = title.toString()
         this.subtitle = subtitle.toString()
+        this.titleScale = scale
         ThreadUtils.scheduledTask(ticks, titleRenderer::unregister)
         titleRenderer.register()
     }
@@ -240,9 +242,9 @@ object ChatUtils: ISelfInit {
     private val titleRenderer = EventBus.listener<RenderOverlayEvent> {
         val x = mc.window.guiScaledWidth / 2f
         val height = mc.window.guiScaledHeight
-        val y = height / 2f - (height * 0.056).roundToInt()
+        val y = height / 2f - (height * 0.056 * titleScale).roundToInt()
 
-        event.context.drawCenteredString(title, x, y, scale = 2.5)
-        event.context.drawCenteredString(subtitle, x, y + (height / 15.42f).roundToInt(), scale = 1.5)
+        event.context.drawCenteredString(title, x, y, scale = 2.5 * titleScale)
+        event.context.drawCenteredString(subtitle, x, y + (height / 15.42f * titleScale).roundToInt(), scale = 1.5 * titleScale)
     }
 }
