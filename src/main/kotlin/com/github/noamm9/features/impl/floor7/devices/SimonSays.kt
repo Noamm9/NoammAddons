@@ -115,6 +115,7 @@ object SimonSays: Feature("Simon Says Solver") {
 
         register<TickEvent.Start> {
             if (! triggerBot.value) return@register
+            if (mc.gui.screen() != null) return@register
             if (LocationUtils.F7Phase != 3) return@register
             if (lastClick + 2 >= DungeonListener.currentTime) return@register
 
