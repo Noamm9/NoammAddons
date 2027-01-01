@@ -39,13 +39,12 @@ object QuizSolver: PuzzleSolver {
         return "§dQuiz §7(§f$displayStage/3§7): §b${secondsLeft}s"
     }
 
-    override fun onRoomEnter(event: DungeonEvent.RoomEvent.onEnter) {
+    override fun onRotationFound(event: DungeonEvent.RoomEvent.RotationFound) {
         if (event.room.name != "Quiz") return
-        if (inQuiz) return
 
         inQuiz = true
         val center = event.room.centerPos
-        val rotation = 360 - event.room.rotation !!
+        val rotation = 360 - event.rotation
 
         triviaOptions[0].blockPos = ScanUtils.getRealCoord(BlockPos(5, 70, - 9), center, rotation)
         triviaOptions[1].blockPos = ScanUtils.getRealCoord(BlockPos(0, 70, - 6), center, rotation)

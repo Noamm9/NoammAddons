@@ -7,9 +7,10 @@ sealed interface PuzzleSolver {
     val enabled: Boolean
 
     fun reset() {}
-    fun onRoomExit() = reset()
-    fun onStateChange(event: DungeonEvent.RoomEvent.onStateChange) {}
+    fun onRotationFound(event: DungeonEvent.RoomEvent.RotationFound) {}
     fun onRoomEnter(event: DungeonEvent.RoomEvent.onEnter) {}
+    fun onStateChange(event: DungeonEvent.RoomEvent.onStateChange) {}
+    fun onRoomExit() = reset()
     fun onTick() {}
     fun onPacket(event: MainThreadPacketReceivedEvent.Pre) {}
     fun onChat(event: ChatMessageEvent) {}
