@@ -45,7 +45,7 @@ object ZeroPingCamera: Feature("Places your camera at the place you will be tele
 
         register<PacketEvent.Sent> {
             val packet = event.packet as? ServerboundUseItemOnPacket ?: return@register
-            if (WorldUtils.getBlockAt(packet.hitResult.blockPos) !in TeleportUtils.TILLABLE_BLOCKS) return@register
+            if (! TeleportUtils.isTillable(packet.hitResult.blockPos)) return@register
             val tpInfo = getInfo(player.getItemInHand(packet.hand)) ?: return@register
             attemptTeleport(tpInfo, player.serverYaw, player.serverPitch)
         }

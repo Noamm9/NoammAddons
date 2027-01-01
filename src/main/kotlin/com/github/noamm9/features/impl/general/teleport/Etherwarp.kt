@@ -97,7 +97,7 @@ object Etherwarp: Feature("Etherwarp overlay and sound."), IFeatureWindow {
             if (! etherwarpSound.value || ! zeroPingSound.value) return@register
             val packet = event.packet as? ServerboundUseItemOnPacket ?: return@register
             if (! mc.options.keyShift.isDown) return@register
-            if (WorldUtils.getBlockAt(packet.hitResult.blockPos) !in TeleportUtils.TILLABLE_BLOCKS) return@register
+            if (! TeleportUtils.isTillable(packet.hitResult.blockPos)) return@register
             val dist = EtherwarpHelper.getEtherwarpDistance(player.mainHandItem) ?: return@register
             val (succeeded, pos) = EtherwarpHelper.getEtherPos(player.position(), player.lookAngle, dist)
             if (! succeeded || pos == null) return@register
