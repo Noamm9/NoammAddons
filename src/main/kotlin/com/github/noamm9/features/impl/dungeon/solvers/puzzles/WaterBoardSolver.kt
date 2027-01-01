@@ -14,6 +14,7 @@ import com.github.noamm9.utils.NumbersUtils.toFixed
 import com.github.noamm9.utils.ThreadUtils
 import com.github.noamm9.utils.WorldUtils
 import com.github.noamm9.utils.dungeons.DungeonListener
+import com.github.noamm9.utils.dungeons.map.core.RoomState
 import com.github.noamm9.utils.dungeons.map.utils.ScanUtils
 import com.github.noamm9.utils.render.world.Render3D.renderLine
 import com.github.noamm9.utils.render.world.Render3D.renderString
@@ -35,21 +36,35 @@ object WaterBoardSolver: PuzzleSolver {
     private var patternId = - 1
     private var waterLeverTick: Long = - 1
 
+    private var inWaterBoard = false
     private var center: BlockPos? = null
     private var rotation: Int? = null
 
 
     override fun onRoomEnter(event: DungeonEvent.RoomEvent.onEnter) {
         if (event.room.name != "Water Board") return
+        inWaterBoard = true
         if (patternId != - 1) return
 
         center = event.room.centerPos
         rotation = 360 - (event.room.rotation ?: return)
 
-        ThreadUtils.loop(500, { patternId != - 1 }) { solve() }
+        ThreadUtils.loop(500, { patternId != - 1 || center == null }) { solve() }
+    }
+
+    override fun onStateChange(event: DungeonEvent.RoomEvent.onStateChange) {
+        if (event.room.name != "Water Board") return
+        if (event.newState != RoomState.GREEN) return
+        reset()
+    }
+
+    override fun onRoomExit() {
+        inWaterBoard = false
+        if (patternId == - 1) reset()
     }
 
     override fun onRenderWorld(ctx: RenderContext) {
+        if (! inWaterBoard) return
         if (patternId == - 1 || solution.isEmpty()) return
         val solution = solution.toMap()
 
@@ -151,6 +166,7 @@ object WaterBoardSolver: PuzzleSolver {
         patternId = - 1
         solution.clear()
         waterLeverTick = - 1
+        inWaterBoard = false
         center = null
         rotation = null
     }
