@@ -129,6 +129,7 @@ object Secrets: Feature(), IFeatureWindow {
 
         register<TickEvent.Start> {
             if (! secretsTb.value) return@register
+            if (mc.gui.screen() != null) return@register
             if (! LocationUtils.inDungeon) return@register
             if (LocationUtils.inBoss && ! leverInBoss.value) return@register
             val looking = PlayerUtils.getSelectionBlock() ?: return@register
