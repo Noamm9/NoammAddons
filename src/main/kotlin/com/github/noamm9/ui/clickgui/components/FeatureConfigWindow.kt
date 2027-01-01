@@ -143,7 +143,8 @@ open class FeatureConfigWindow(feature: Feature): FeatureWindow(feature) {
                 isInsideContent(mouseX.toFloat(), mouseY.toFloat())
 
             if (isHovered) {
-                TooltipManager.hover(setting.config.description, mouseX, mouseY)
+                val resetHint = "§7Middle click to reset".takeUnless { setting.config.isDefault }
+                TooltipManager.hover(listOfNotNull(setting.config.description, resetHint).joinToString("\n"), mouseX, mouseY)
             }
 
             currentY += setting.height + settingSpacing
@@ -186,6 +187,12 @@ open class FeatureConfigWindow(feature: Feature): FeatureWindow(feature) {
         if (button == InputConstants.MOUSE_BUTTON_LEFT && scroll.mouseClicked(mouseX, mouseY)) return clearFocus()
 
         if (isInsideContent(mouseX, mouseY)) {
+            if (button == InputConstants.MOUSE_BUTTON_MIDDLE) {
+                clearFocus()
+                visibleWidgets.find { mouseY.toInt() in it.y .. it.y + it.height }?.config?.reset() ?: return
+                return Style.playClickSound(1f)
+            }
+
             visibleWidgets.forEach { widget ->
                 if (widget.mouseClicked(mouseX.toDouble(), mouseY.toDouble(), button)) {
                     settings.filter { it !== widget }.forEach { it.clearFocus() }

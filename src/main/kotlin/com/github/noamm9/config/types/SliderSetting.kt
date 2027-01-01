@@ -15,6 +15,8 @@ class SliderSetting<T: Number>(
     val step: T,
     val suffix: String = ""
 ): ConfigHolder<T>(name, defaultValue), Savable {
+    override val isDefault get() = snapToStep(value.toDouble()) == snapToStep(defaultValue.toDouble())
+
     override fun write() = JsonPrimitive(value)
     override fun read(element: JsonElement) {
         value = snapToStep(element.asDouble)
