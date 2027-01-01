@@ -1,6 +1,7 @@
 package com.github.noamm9.features.impl.floor7
 
 import com.github.noamm9.config.types.ColorSetting
+import com.github.noamm9.config.types.MultiCheckboxSetting
 import com.github.noamm9.event.impl.*
 import com.github.noamm9.features.Feature
 import com.github.noamm9.utils.ChatUtils.unformattedText
@@ -17,10 +18,19 @@ object WitherESP: Feature(
     //#endif
     jsonName = "Wither ESP"
 ) {
-    private val maxorColor by ColorSetting("Maxor", Color(88, 4, 164), false)
-    private val stormColor by ColorSetting("Storm", Color(0, 208, 255), false)
-    private val goldorColor by ColorSetting("Goldor", Color.WHITE, false)
-    private val necronColor by ColorSetting("Necron", Color.RED, false)
+    private val withers by MultiCheckboxSetting(
+        "Withers", mutableMapOf(
+            "Maxor" to true,
+            "Storm" to true,
+            "Goldor" to true,
+            "Necron" to true
+        )
+    ).withDescription("Which Withers to highlight.")
+
+    private val maxorColor by ColorSetting("Maxor", Color(88, 4, 164), false).showIf { withers["Maxor"] }.section("Colors")
+    private val stormColor by ColorSetting("Storm", Color(0, 208, 255), false).showIf { withers["Storm"] }
+    private val goldorColor by ColorSetting("Goldor", Color.WHITE, false).showIf { withers["Goldor"] }
+    private val necronColor by ColorSetting("Necron", Color.RED, false).showIf { withers["Necron"] }
 
     private enum class Wither(val color: ColorSetting) {
         MAXOR(maxorColor),
@@ -63,6 +73,7 @@ object WitherESP: Feature(
 
         register<CheckEntityGlowEvent> {
             if (! isValidLoc() || event.entity != currentWither) return@register
+            if (! withers[currentType.color.name]) return@register
             event.color = currentType.color.value
         }
     }

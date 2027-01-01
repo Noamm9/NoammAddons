@@ -61,6 +61,7 @@ object ChestProfit: Feature("Dungeon Chest Profit Calculator") {
             DungeonChest.entries.forEach { it.reset() }
             chestsToHighlight.clear()
             sortedChestsCache = emptyList()
+            openedChest = null
         }
 
         hudElement(
@@ -204,6 +205,12 @@ object ChestProfit: Feature("Dungeon Chest Profit Calculator") {
             openedChest = DungeonChest.getFromName(title)
             inCroesusChest = title.matches(croesusChestRegex)
             inCroesusMenu = title.matches(croesusMenuRegex)
+        }
+
+        register<ContainerEvent.Close> {
+            openedChest = null
+            inCroesusChest = false
+            inCroesusMenu = false
         }
 
         register<ContainerEvent.Render.Slot.Pre> {

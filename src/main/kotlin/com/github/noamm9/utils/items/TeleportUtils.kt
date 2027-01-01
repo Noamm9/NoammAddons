@@ -8,28 +8,40 @@ import com.github.noamm9.utils.dungeons.map.utils.ScanUtils
 import com.github.noamm9.utils.items.ItemUtils.customData
 import com.github.noamm9.utils.items.ItemUtils.skyblockId
 import com.github.noamm9.utils.location.LocationUtils
+import net.minecraft.core.BlockPos
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.projectile.ProjectileUtil
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.ClipContext
-import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.*
 import net.minecraft.world.phys.Vec3
 import kotlin.jvm.optionals.getOrNull
 
 object TeleportUtils: Shortcuts {
-    val INTERACTABLE_BLOCKS = listOf(
-        Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.ENDER_CHEST, Blocks.HOPPER,
-        Blocks.CAULDRON, Blocks.LEVER, Blocks.STONE_BUTTON, Blocks.OAK_BUTTON,
-        Blocks.OAK_TRAPDOOR, Blocks.IRON_TRAPDOOR
-    )
+    fun isInteractable(block: Block) = when (block) {
+        is AbstractChestBlock<*>, is BarrelBlock, is ShulkerBoxBlock, is HopperBlock, is DispenserBlock,
+        is AbstractFurnaceBlock, is BrewingStandBlock, is AbstractCauldronBlock, is CraftingTableBlock,
+        is EnchantingTableBlock, is AnvilBlock, is BeaconBlock, is LeverBlock, is ButtonBlock, is DiodeBlock,
+        is DaylightDetectorBlock, is DoorBlock, is TrapDoorBlock, is FenceGateBlock, is FenceBlock,
+        is FlowerPotBlock, is BedBlock, is NoteBlock, is JukeboxBlock, is CakeBlock,
+        is DragonEggBlock -> true
 
-    val TILLABLE_BLOCKS = setOf(
-        Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.COARSE_DIRT,
-        Blocks.PODZOL, Blocks.MYCELIUM, Blocks.MOSS_BLOCK,
-        Blocks.ROOTED_DIRT,
-    )
+        Blocks.REDSTONE_WIRE -> true
+
+        else -> false
+    }
+
+    fun isTillable(block: Block) = when (block) {
+        Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.PODZOL, Blocks.MYCELIUM,
+        Blocks.MOSS_BLOCK, Blocks.ROOTED_DIRT -> true
+
+        else -> false
+    }
+
+    fun isInteractable(pos: BlockPos) = isInteractable(WorldUtils.getBlockAt(pos))
+    fun isTillable(pos: BlockPos) = isTillable(WorldUtils.getBlockAt(pos))
 
     @Suppress("RedundantIf")
     fun canTeleport(yaw: Float, pitch: Float): Boolean {
@@ -37,7 +49,7 @@ object TeleportUtils: Shortcuts {
         if (LocationUtils.dungeonFloorNumber == 7 && LocationUtils.inBoss) return false
         if (ActionBarParser.currentMana + ActionBarParser.overflowMana < ActionBarParser.maxMana * 0.1) return false
         if (ScanUtils.currentRoom?.data?.name.equalsOneOf("New Trap", "Old Trap", "Teleport Maze", "Boulder")) return false
-        PlayerUtils.getSelectionBlock()?.let { if (WorldUtils.getBlockAt(it) in INTERACTABLE_BLOCKS) return false }
+        PlayerUtils.getSelectionBlock()?.let { if (isInteractable(it)) return false }
         if (isTargetingNPC(player, player.position().add(y = player.eyeHeight), MathUtils.getLookVec(yaw, pitch))) return false
         return true
     }
@@ -62,6 +74,7 @@ object TeleportUtils: Shortcuts {
 
         return null
     }
+
 
     private fun isTargetingNPC(player: Entity, startPos: Vec3, look: Vec3): Boolean {
         val maxDistance = 4.0
