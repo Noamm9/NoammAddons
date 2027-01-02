@@ -19,8 +19,9 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.nbt.*
 import net.minecraft.network.protocol.game.ClientboundContainerClosePacket
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.*
 import java.io.File
 import java.nio.file.*
 import java.util.*
@@ -34,6 +35,7 @@ object StorageOverlay: Feature("Shows all storage pages in an overlay when openi
     val retainScrollSetting by ToggleSetting("Retain Scroll", true).withDescription("Keeps the scroll offset after closing the menu")
     val enableTooltipInStorage by ToggleSetting("Tooltip Scroll").withDescription("Enables Item Tooltip Scrolling. (requires ${ItemTooltip.name} to be enabled)")
     val hideNonMatchingPages by ToggleSetting("Hide Non-Matching Pages").withDescription("Hides storage pages without an item matching the current inventory search")
+    val lockGlassPanes by ToggleSetting("Lock Glass Panes").withDescription("Makes glass panes in storage pages unclickable and hides their tooltip")
     val alwaysShowCustomNames by ToggleSetting("Always Show Custom Names", true).jsonName("Show Custom Names").withDescription("Shows custom titles on inactive pages. When disabled, only the open page has a title. Default titles are only shown on the open page")
     val storageNames by MapSetting<Int, String>("Custom Names")
 
@@ -58,6 +60,8 @@ object StorageOverlay: Feature("Shows all storage pages in an overlay when openi
         Blocks.STAINED_GLASS_PANE.brown().asItem(),
         Items.DYE.gray()
     )
+
+    fun isLockedPane(stack: ItemStack) = lockGlassPanes.value && Block.byItem(stack.item).let { it == Blocks.GLASS_PANE || it is StainedGlassPaneBlock }
 
     override fun init() {
         register<KeyboardEvent.KeyPressed>(EventPriority.HIGHEST) {

@@ -308,7 +308,7 @@ class StorageOverlayScreen: Screen(Component.literal("Storage Overlay")) {
             val menuSlot = if (slots != null && index < slots.size) slots[index] else null
             val displayStack = menuSlot?.item ?: invStacks?.get(index) ?: continue
             val renderStack = menuSlot?.let { dragPreview?.stacks?.get(it.index) } ?: displayStack
-            val isSlotHovered = inRect(mouseX, mouseY, slotX - 1, slotY - 1, 16 + 2, 16 + 2) && inRect(mouseX, mouseY, panelX, panelY, panelW, panelH)
+            val isSlotHovered = inRect(mouseX, mouseY, slotX - 1, slotY - 1, 16 + 2, 16 + 2) && inRect(mouseX, mouseY, panelX, panelY, panelW, panelH) && ! StorageOverlay.isLockedPane(displayStack)
 
             if (! renderStack.isEmpty) {
                 if (ItemRarityFeature.enabled) ItemRarityFeature.onSlotDraw(this, renderStack, slotX, slotY)
@@ -459,7 +459,7 @@ class StorageOverlayScreen: Screen(Component.literal("Storage Overlay")) {
             val row = ((mouseY - gridY) / SLOT_SIZE).toInt().coerceIn(0, rows - 1)
             hit = row * 9 + col
         }
-        return chestSlots.getOrNull(hit)
+        return chestSlots.getOrNull(hit)?.takeUnless { StorageOverlay.isLockedPane(it.item) }
     }
 
     private fun playerSlotAt(mouseX: Int, mouseY: Int): Slot? {
@@ -575,7 +575,7 @@ class StorageOverlayScreen: Screen(Component.literal("Storage Overlay")) {
         if (carried != null && ! carried.isEmpty && (button == 0 || button == 1)) {
             val slot = resolveSlotUnder(resolutionMouseX, resolutionMouseY, activePage)
             if (slot != null) {
-                if (doubled && button == 0) return dispatchSlotClick(slot, 0, 0, ContainerInput.PICKUP_ALL)
+                if (doubled && button == 0) return StorageOverlay.isLockedPane(carried) || dispatchSlotClick(slot, 0, 0, ContainerInput.PICKUP_ALL)
                 dragType = button
                 dragStartSlot = slot
                 dragSlots.clear()
